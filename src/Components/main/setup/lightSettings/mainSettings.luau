@@ -237,7 +237,7 @@ return function(scope: types.Scope, props: props)
 												},
 
 												scope:textBox {
-													Size = UDim2.fromScale(0.0274725275, 0.6666666667),
+													Size = UDim2.fromScale(0.0549450549, 0.6666666667),
 													AnchorPoint = Vector2.new(1, 0.5),
 													Position = UDim2.fromScale(1, 0.5),
 													BackgroundColor3 = currentTheme.colors.crust,
