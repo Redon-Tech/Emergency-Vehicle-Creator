@@ -33,6 +33,7 @@ local car: Model
 local driveSeat: VehicleSeat
 local uuid: string
 local sirenSounds: { Sound } = {}
+local beepSounds: { Sound } = {}
 
 local functions: { types.elsFunction } = {}
 local keybindsToFunction: {
@@ -108,6 +109,19 @@ local function setupRotator(rotator: BasePart)
 	motorPart.Parent = driveSeat
 end
 
+local function killSirens()
+	for _, siren in sirens do
+		local state: { enabled: boolean? } = siren
+		state.enabled = false
+	end
+	for _, siren in sirens do
+		changeSiren(siren, false)
+	end
+	for _, sound in sirenSounds do
+		sound:Stop()
+	end
+end
+
 local function load()
 	car = EVHEvent.Parent :: Model
 	local possibleDriveSeat = car:WaitForChild("DriveSeat")
@@ -131,6 +145,10 @@ local function load()
 	})
 
 	driveSeat:GetPropertyChangedSignal("Occupant"):Connect(function()
+		if driveSeat.Occupant == nil and handlerConfiguration.sirensConfig.killOnExit then
+			killSirens()
+			return
+		end
 		for _, siren in sirens do
 			if siren.type == "Hold" and siren.enabled == true then
 				changeSiren(siren, false)
@@ -305,6 +323,10 @@ local function load()
 				setupRotator(v)
 			end
 		elseif v:IsA("Sound") then
+			if handlerConfiguration.beepSound ~= "" and v.Name == handlerConfiguration.beepSound then
+				table.insert(beepSounds, v)
+			end
+
 			-- TODO: add some way for other scripts to find what sounds we are using
 			-- this could also be done by just searching for the defaultVolume attribute
 			for _, sirenData in sirens do
@@ -547,6 +569,13 @@ changeSiren = function(siren: types.siren, state: boolean)
 	end
 end
 
+local function playBeep()
+	for _, sound in beepSounds do
+		sound.TimePosition = 0
+		sound:Play()
+	end
+end
+
 script.Parent.OnServerEvent:Connect(function(player: Player, type: string, ...)
 	if initialized == false then
 		return
@@ -569,6 +598,14 @@ script.Parent.OnServerEvent:Connect(function(player: Player, type: string, ...)
 		end
 
 		if UserInputState == Enum.UserInputState.Begin then
+			local killKeybind = handlerConfiguration.sirensConfig.killKeybind
+			if killKeybind ~= Enum.KeyCode.None and KeyCode == killKeybind then
+				killSirens()
+				playBeep()
+				return
+			end
+
+			local accepted = false
 			for _, data in keybindsToFunction do
 				if data.keybind == KeyCode then
 					local currentFunction = functions[data.functionId]
@@ -578,8 +615,10 @@ script.Parent.OnServerEvent:Connect(function(player: Player, type: string, ...)
 							continue
 						end
 						car:SetAttribute(currentFunction.name, currentValue + 1)
+						accepted = true
 					elseif data.mode == "Set Pattern" then
 						car:SetAttribute(currentFunction.name, data.patternId or 0)
+						accepted = true
 					end
 				end
 			end
@@ -594,7 +633,11 @@ script.Parent.OnServerEvent:Connect(function(player: Player, type: string, ...)
 						siren,
 						if siren.type ~= "Hold" then if siren.enabled == true then false else true else true
 					)
+					accepted = true
 				end
+			end
+			if accepted then
+				playBeep()
 			end
 		elseif UserInputState == Enum.UserInputState.End then
 			for _, data in sirensByKeycode do

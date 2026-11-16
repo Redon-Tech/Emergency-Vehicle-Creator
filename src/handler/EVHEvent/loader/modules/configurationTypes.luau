@@ -21,6 +21,11 @@ export type handlerConfiguration = {
 		partTransparency: number,
 	},
 	lightGroups: { lightGroup },
+	beepSound: string,
+	sirensConfig: {
+		killOnExit: boolean,
+		killKeybind: Enum.KeyCode,
+	},
 }
 
 export type chassisConfiguration = {

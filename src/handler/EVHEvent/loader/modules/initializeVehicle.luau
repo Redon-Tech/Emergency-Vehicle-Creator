@@ -124,6 +124,8 @@ return function(vehicle: Instance): types.vehicle?
 			colors = currentConfiguration.handlerConfiguration.colors,
 			lightConfiguration = currentConfiguration.handlerConfiguration.lightConfiguration,
 			version = currentConfiguration.handlerConfiguration.version,
+			sirensConfig = currentConfiguration.handlerConfiguration.sirensConfig,
+			beepSound = currentConfiguration.handlerConfiguration.beepSound,
 		} :: types.chassisConfiguration,
 		lights = lights,
 		lightConnectedGroups = lightConnectedGroups,

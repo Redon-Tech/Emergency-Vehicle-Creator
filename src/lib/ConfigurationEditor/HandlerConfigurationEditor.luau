@@ -15,6 +15,11 @@ export type ColorState = {
 }
 
 export type HandlerConfigurationState = {
+	beepSound: Fusion.Value<string>,
+	sirensConfig: {
+		killOnExit: Fusion.Value<boolean>,
+		killKeybind: Fusion.Value<Enum.KeyCode>,
+	},
 	colors: Fusion.Value<{ ColorState }>,
 	lightConfiguration: {
 		shouldChangeNeons: Fusion.Value<boolean>,
@@ -67,6 +72,11 @@ function HandlerConfigurationEditor.toState(
 
 	return {
 		colors = scope:Value(colors),
+		beepSound = scope:Value(configuration.beepSound),
+		sirensConfig = {
+			killOnExit = scope:Value(configuration.sirensConfig.killOnExit),
+			killKeybind = scope:Value(configuration.sirensConfig.killKeybind),
+		},
 		lightConfiguration = {
 			shouldChangeNeons = scope:Value(configuration.lightConfiguration.shouldChangeNeons),
 			shouldChangeLights = scope:Value(configuration.lightConfiguration.shouldChangeLights),
@@ -103,6 +113,11 @@ function HandlerConfigurationEditor.toConfiguration(
 
 	return {
 		version = HandlerConfigurationEditor.version,
+		beepSound = scope.peek(state.beepSound),
+		sirensConfig = {
+			killOnExit = scope.peek(state.sirensConfig.killOnExit),
+			killKeybind = scope.peek(state.sirensConfig.killKeybind),
+		},
 		colors = colors,
 		lightConfiguration = {
 			shouldChangeNeons = scope.peek(state.lightConfiguration.shouldChangeNeons),
@@ -228,6 +243,24 @@ function HandlerConfigurationEditor.createActions(
 		local _, state = getContext()
 
 		state.lightConfiguration[key]:set(value)
+		UIState.unsavedChanges:set(true)
+	end
+
+	function actions.setBeepSound(value: string)
+		local _, state = getContext()
+		state.beepSound:set(value)
+		UIState.unsavedChanges:set(true)
+	end
+
+	function actions.setSirenKillOnExit(value: boolean)
+		local _, state = getContext()
+		state.sirensConfig.killOnExit:set(value)
+		UIState.unsavedChanges:set(true)
+	end
+
+	function actions.setSirenKillKeybind(value: Enum.KeyCode)
+		local _, state = getContext()
+		state.sirensConfig.killKeybind:set(value)
 		UIState.unsavedChanges:set(true)
 	end
 

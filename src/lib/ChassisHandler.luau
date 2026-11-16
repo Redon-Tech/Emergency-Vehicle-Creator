@@ -35,6 +35,7 @@ type ChassisHandler = {
 	saveConfiguration: (self: ChassisHandler, model: Model, data: ConfigurationTypes.chassisConfiguration) -> boolean,
 	getLights: (currentConfiguration: ConfigurationTypes.chassisConfiguration, model: Instance) -> { string },
 	getSirens: (model: Instance) -> { string },
+	getBeepSounds: (model: Instance) -> { string },
 	defaults: ConfigurationTypes.chassisConfiguration,
 }
 
@@ -109,6 +110,11 @@ local ChassisHandler = {
 				partTransparency = 0.011,
 			},
 			lightGroups = {},
+			beepSound = "",
+			sirensConfig = {
+				killOnExit = false,
+				killKeybind = Enum.KeyCode.None,
+			},
 		},
 	},
 } :: ChassisHandler
@@ -690,6 +696,16 @@ function ChassisHandler.getSirens(model: Instance): { string }
 		"siren",
 		"dual",
 	})
+end
+
+function ChassisHandler.getBeepSounds(model: Instance): { string }
+	local sounds: { string } = {}
+	for _, sound in model:GetDescendants() do
+		if sound:IsA("Sound") then
+			table.insert(sounds, sound.Name)
+		end
+	end
+	return SimilarityChecker.sortStringsBySimilarity(sounds, { "beep", "beep", "click" })
 end
 
 return ChassisHandler

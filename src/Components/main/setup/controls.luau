@@ -48,6 +48,37 @@ type InputProps<T> = {
 
 local Controls = {}
 
+function Controls.booleanInput(scope: types.Scope, props: InputProps<boolean>): Instance
+	local theme = RedonUI.theme.theme:now()
+
+	return scope:checkBox {
+		Size = scope:Computed(function(use)
+			local size = (props.Height or 33) * (use(props.Scale) or 1)
+			return UDim2.fromOffset(size, size)
+		end),
+		Enabled = props.Value,
+		Interactable = scope:Computed(function(use)
+			return not use(props.Disabled)
+		end),
+		BackgroundColor3 = scope:Computed(function(use)
+			return if use(props.Disabled) then theme.colors.base else theme.colors.crust
+		end),
+		BorderColor3 = scope:Computed(function(use)
+			return if use(props.Disabled) then theme.colors.overlay0 else theme.colors.white
+		end),
+		CornerRadius = UDim.new(0, 5),
+		Border = 1,
+		SelectedColor3 = theme.colors.blue,
+		SelectedCheckColor3 = theme.colors.crust,
+		Reactive = true,
+		[Fusion.OnEvent "Activated"] = function()
+			if not Fusion.peek(props.Disabled) then
+				props.OnChange(not Fusion.peek(props.Value))
+			end
+		end,
+	}
+end
+
 function Controls.button(scope: types.Scope, props: InputProps<string>): Instance
 	local theme = RedonUI.theme.theme:now()
 
@@ -154,7 +185,7 @@ function Controls.keybindInput(scope: types.Scope, props: InputProps<Enum.KeyCod
 			Format = function(keycode)
 				return keycode.Name
 			end,
-			Height = 50,
+			Height = props.Height or 50,
 			Scale = props.Scale,
 			Disabled = props.Disabled,
 			OnSelect = props.OnChange,
@@ -165,7 +196,7 @@ function Controls.keybindInput(scope: types.Scope, props: InputProps<Enum.KeyCod
 	local input: TextBox
 	input = scope:textBox {
 		Size = scope:Computed(function(use)
-			return UDim2.new(1, 0, 0, 50 * (use(props.Scale) or 1))
+			return UDim2.new(1, 0, 0, (props.Height or 50) * (use(props.Scale) or 1))
 		end),
 		MaxSize = Vector2.new(300, 50),
 		BackgroundColor3 = theme.colors.crust,

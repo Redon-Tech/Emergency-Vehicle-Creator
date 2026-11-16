@@ -7,6 +7,16 @@ function V0_093.update(data: any)
 		configuration.lightConfiguration = configuration.configuration
 	end
 	configuration.configuration = nil
+	if configuration.beepSound == nil then
+		configuration.beepSound = ""
+	end
+
+	if configuration.sirensConfig == nil then
+		configuration.sirensConfig = {
+			killOnExit = false,
+			killKeybind = Enum.KeyCode.None,
+		}
+	end
 end
 
 return V0_093

@@ -43,6 +43,7 @@ export type DropdownProps<T> = {
 	Format: ((T) -> string)?,
 	Height: number?,
 	DropdownHeight: Fusion.UsedAs<number>?,
+	Spacing: number?,
 	LayoutOrder: Fusion.UsedAs<number>?,
 	Visible: Fusion.UsedAs<boolean>?,
 	Disabled: Fusion.UsedAs<boolean>?,
@@ -327,7 +328,7 @@ function Layout.Dropdown<T>(scope: types.Scope, props: DropdownProps<T>): Instan
 				scope,
 				false,
 				scope:Computed(function(use)
-					return 25 * (use(props.Scale) or 1)
+					return (props.Spacing or 25) * (use(props.Scale) or 1)
 				end)
 			),
 			controls,

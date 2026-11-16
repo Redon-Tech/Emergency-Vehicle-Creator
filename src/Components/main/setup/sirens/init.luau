@@ -13,6 +13,11 @@ local popup = require("../../popup")
 local createChildren = require("./createChildren")
 local controls = require("./controls")
 
+local settingsPopup = require("@self/settingsPopup")
+local components = {
+	settingsPopup = settingsPopup,
+}
+
 type props = {
 	Mode: Fusion.Value<types.mode>,
 	CurrentPanel: Fusion.Value<types.mainPanels>,
@@ -24,15 +29,14 @@ type props = {
 	Sirens
 	Creates the sirens page for the main app
 ]]
-return function(scope: types.Scope, props: props): Fusion.Child
+return function(baseScope: types.Scope, props: props): Fusion.Child
+	local scope = baseScope:innerScope(components)
 	local currentTheme = RedonUI.theme.theme:now()
 	local sirensLoadMenu: Instance? = nil
 	local viewportSize = scope:Value(Vector2.new(1820, 895))
 	local scale = scope:Computed(function(use)
 		return use(viewportSize).X / 1820
 	end)
-
-	local newSirenName = scope:Value("")
 
 	local sirens = scope:Computed(function(use)
 		local currentConfiguration = use(ConfigurationEditor.current)
@@ -343,6 +347,8 @@ return function(scope: types.Scope, props: props): Fusion.Child
 			}
 	end)
 
+	local settingsScope: types.Scope? = nil
+
 	-- 1820, 895
 	local content = {
 		scope:base {
@@ -377,25 +383,6 @@ return function(scope: types.Scope, props: props): Fusion.Child
 							SortOrder = Enum.SortOrder.LayoutOrder,
 						},
 
-						scope:textBox {
-							Size = UDim2.fromScale(0.1648351648, 1),
-							MaxSize = Vector2.new(300, 50),
-							BackgroundColor3 = currentTheme.colors.crust,
-							CornerRadius = UDim.new(0.2, 0),
-							Border = 1,
-							PlaceholderText = "New Siren Name",
-							[Fusion.Out "Text"] = newSirenName,
-							TextScaled = true,
-							MaxTextSize = 30,
-							FontWeight = Enum.FontWeight.Regular,
-							TextXAlignment = Enum.TextXAlignment.Left,
-							LayoutOrder = 1,
-							PaddingBottom = UDim.new(0.2, 0),
-							PaddingTop = UDim.new(0.2, 0),
-							PaddingLeft = UDim.new(0.0333333333, 0),
-							PaddingRight = UDim.new(0.0333333333, 0),
-						},
-
 						scope:textButton {
 							Size = UDim2.fromScale(0.0961538462, 1),
 							MaxSize = Vector2.new(175, 50),
@@ -406,14 +393,11 @@ return function(scope: types.Scope, props: props): Fusion.Child
 							TextScaled = true,
 							MaxTextSize = 30,
 							FontWeight = Enum.FontWeight.Bold,
-							LayoutOrder = 2,
+							LayoutOrder = 1,
 							Reactive = true,
 
 							[Fusion.OnEvent "Activated"] = function()
-								local newSirenName = scope.peek(newSirenName)
-								if newSirenName == "" then
-									newSirenName = "Wail"
-								end
+								local newSirenName = soundNames[1] or "New Siren"
 
 								local newSirenData: types.siren = {
 									name = newSirenName,
@@ -432,7 +416,7 @@ return function(scope: types.Scope, props: props): Fusion.Child
 
 						scope:textButton {
 							Size = UDim2.fromScale(0.0961538462, 1),
-							LayoutOrder = 3,
+							LayoutOrder = 2,
 							Text = "Load",
 							BackgroundColor3 = currentTheme.colors.crust,
 							CornerRadius = UDim.new(0.2, 0),
@@ -455,6 +439,35 @@ return function(scope: types.Scope, props: props): Fusion.Child
 									})
 								sirensLoadMenu = menu
 								popup:customPopup(scope, menu)
+							end,
+						},
+
+						scope:textButton {
+							Size = UDim2.fromScale(0.0961538462, 1),
+							LayoutOrder = 3,
+							Text = "Settings",
+							BackgroundColor3 = currentTheme.colors.crust,
+							CornerRadius = UDim.new(0.2, 0),
+							Border = 2,
+							TextScaled = true,
+							MaxTextSize = 30,
+							FontWeight = Enum.FontWeight.Bold,
+							TextXAlignment = Enum.TextXAlignment.Center,
+							Reactive = true,
+							MaxSize = Vector2.new(175, 50),
+							[Fusion.OnEvent "Activated"] = function()
+								local previousScope = settingsScope
+								local newScope = scope:innerScope(components)
+								settingsScope = newScope
+								popup:customPopup(
+									newScope,
+									newScope:settingsPopup({
+										CurrentVehicle = props.CurrentVehicle,
+									})
+								)
+								if previousScope then
+									previousScope:doCleanup()
+								end
 							end,
 						},
 					},

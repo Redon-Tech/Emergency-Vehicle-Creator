@@ -51,4 +51,9 @@ return {
 		partTransparency = 0.011,
 	},
 	lightGroups = {},
+	beepSound = "",
+	sirensConfig = {
+		killOnExit = false,
+		killKeybind = Enum.KeyCode.None,
+	},
 }
