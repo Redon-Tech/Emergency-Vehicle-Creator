@@ -7,7 +7,6 @@ local types = require("../../../../types")
 local ConfigurationEditor = require("../../../../lib/ConfigurationEditor")
 local Editor = require("../../../../lib/ConfigurationEditor/FunctionsEditor/FadersEditor")
 local assets = require("../../../../assets")
-local ChassisHandler = require("../../../../lib/ChassisHandler")
 
 type FaderSection = Editor.FaderSectionState & {
 	currentTween: Fusion.Value<number>,
@@ -29,7 +28,7 @@ return function(
 		dataSize: Fusion.Value<Vector2>,
 		CurrentPattern: Fusion.Value<types.selectedPattern?>,
 		onEdited: () -> (),
-		colors: Fusion.UsedAs<{ ChassisHandler.color }>,
+		colors: Fusion.UsedAs<{ types.color }>,
 		fader: FaderSection,
 		playing: Fusion.Value<boolean>,
 	}

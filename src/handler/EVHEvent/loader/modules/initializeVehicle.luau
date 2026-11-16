@@ -16,14 +16,21 @@ return function(vehicle: Instance): types.vehicle?
 	local configuration = EVHEvent:WaitForChild("configuration")
 
 	local functions = configuration:WaitForChild("functions")
-	local lightSettings = configuration:WaitForChild("lightSettings")
-	if functions:IsA("ModuleScript") == false or lightSettings:IsA("ModuleScript") == false then
+	local handlerConfiguration = configuration:FindFirstChild("handlerConfiguration")
+		or configuration:FindFirstChild("lightSettings")
+		or configuration:WaitForChild("handlerConfiguration", 5)
+		or configuration:WaitForChild("lightSettings", 5)
+	if
+		functions:IsA("ModuleScript") == false
+		or handlerConfiguration == nil
+		or handlerConfiguration:IsA("ModuleScript") == false
+	then
 		return
 	end
 
 	local currentConfiguration = {
 		functions = (require :: any)(functions) :: { types.elsFunction },
-		lightSettings = (require :: any)(lightSettings) :: types.lightSettings,
+		handlerConfiguration = (require :: any)(handlerConfiguration) :: types.configuration,
 	}
 	ConfigurationUpdater.update(currentConfiguration)
 
@@ -85,7 +92,7 @@ return function(vehicle: Instance): types.vehicle?
 	end
 
 	-- get light connected groups
-	for _, lightGroup in currentConfiguration.lightSettings.lightGroups do
+	for _, lightGroup in currentConfiguration.handlerConfiguration.lightGroups do
 		lights[lightGroup.name] = {
 			isLightGroup = true,
 			possibleFunctions = {},
@@ -111,7 +118,13 @@ return function(vehicle: Instance): types.vehicle?
 	end
 
 	return {
-		configuration = currentConfiguration,
+		configuration = {
+			functions = currentConfiguration.functions,
+			lightGroups = currentConfiguration.handlerConfiguration.lightGroups,
+			colors = currentConfiguration.handlerConfiguration.colors,
+			lightConfiguration = currentConfiguration.handlerConfiguration.lightConfiguration,
+			version = currentConfiguration.handlerConfiguration.version,
+		} :: types.chassisConfiguration,
 		lights = lights,
 		lightConnectedGroups = lightConnectedGroups,
 		connections = {},

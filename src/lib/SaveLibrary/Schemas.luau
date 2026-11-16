@@ -150,11 +150,11 @@ local color = typed.table(
 	{ strict = true }
 )
 local lightGroup = typed.table({ name = text, lights = denseArray(text) }, { strict = true })
-local lightSettings = typed.table({
+local handlerConfiguration = typed.table({
 	version = finite,
 	colors = denseArray(color),
 	lightGroups = denseArray(lightGroup),
-	configuration = typed.table({
+	lightConfiguration = typed.table({
 		shouldChangeNeons = boolean,
 		shouldChangeLights = boolean,
 		shouldChangeLightos = boolean,
@@ -170,9 +170,9 @@ return {
 	siren = siren,
 	color = color,
 	lightGroup = lightGroup,
-	lightSettings = lightSettings,
+	handlerConfiguration = handlerConfiguration,
 	configuration = typed.table(
-		{ lightSettings = lightSettings, functions = denseArray(func), sirens = denseArray(siren) },
+		{ handlerConfiguration = handlerConfiguration, functions = denseArray(func), sirens = denseArray(siren) },
 		{ strict = true }
 	),
 }

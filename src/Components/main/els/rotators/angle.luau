@@ -4,7 +4,6 @@
 local Fusion = require("../../../../../Packages/fusion")
 local RedonUI = require("../../../../../Packages/redon-ui")
 local types = require("../../../../types")
-local ChassisHandler = require("../../../../lib/ChassisHandler")
 local ConfigurationEditor = require("../../../../lib/ConfigurationEditor")
 local Editor = require("../../../../lib/ConfigurationEditor/FunctionsEditor/RotatorsEditor")
 local assets = require("../../../../assets")
@@ -28,7 +27,7 @@ return function(
 		angle: Editor.RotatorDataState,
 		rotator: RotatorSection,
 		playing: Fusion.Value<boolean>,
-		colors: Fusion.UsedAs<{ ChassisHandler.color }>,
+		colors: Fusion.UsedAs<{ types.color }>,
 		onEdited: () -> (),
 		CurrentPattern: Fusion.Value<types.selectedPattern?>,
 		dataSize: Fusion.Value<Vector2>,

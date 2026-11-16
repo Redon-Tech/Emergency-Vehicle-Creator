@@ -1,11 +1,10 @@
 -- Redon Tech Emergency Vehicle Creator, MIT License
 local log = require("../log")
 local types = require("../types")
-local ChassisHandler = require("./ChassisHandler")
 local UIState = require("./UIState")
 local Fusion = require("../../Packages/fusion")
 
-local LightSettingsEditor = require("@self/LightSettingsEditor")
+local HandlerConfigurationEditor = require("@self/HandlerConfigurationEditor")
 local SirensEditor = require("@self/SirensEditor")
 local FunctionsEditor = require("@self/FunctionsEditor")
 local FadersEditor = require("@self/FunctionsEditor/FadersEditor")
@@ -13,7 +12,7 @@ local RotatorsEditor = require("@self/FunctionsEditor/RotatorsEditor")
 local FlashersEditor = require("@self/FunctionsEditor/FlashersEditor")
 
 type ConfigurationState = {
-	lightSettings: LightSettingsEditor.LightSettingsState,
+	handlerConfiguration: HandlerConfigurationEditor.HandlerConfigurationState,
 	functions: FunctionsEditor.FunctionsState,
 	sirens: SirensEditor.SirensState,
 }
@@ -28,7 +27,7 @@ function ConfigurationEditor.init(baseScope: types.Scope)
 	ConfigurationEditor.current = baseScope:Value(nil) :: Fusion.Value<ConfigurationState?>
 end
 
-function ConfigurationEditor.load(configuration: ChassisHandler.chassisConfiguration)
+function ConfigurationEditor.load(configuration: types.chassisConfiguration)
 	if ConfigurationEditor.scope == nil then
 		log.warn("ConfigurationEditor.load() called without initialized scope")
 		return
@@ -40,7 +39,10 @@ function ConfigurationEditor.load(configuration: ChassisHandler.chassisConfigura
 	log.debug("ConfigurationEditor.load with", configuration)
 
 	ConfigurationEditor.current:set({
-		lightSettings = LightSettingsEditor.toState(ConfigurationEditor.scope, configuration.lightSettings),
+		handlerConfiguration = HandlerConfigurationEditor.toState(
+			ConfigurationEditor.scope,
+			configuration.handlerConfiguration
+		),
 		functions = FunctionsEditor.toState(ConfigurationEditor.scope, configuration.functions),
 		sirens = SirensEditor.toState(ConfigurationEditor.scope, configuration.sirens),
 	})
@@ -51,24 +53,24 @@ function ConfigurationEditor.replaceConfiguration(configuration: types.chassisCo
 	local scope = ConfigurationEditor.scope
 	assert(scope ~= nil and Fusion.peek(ConfigurationEditor.current) ~= nil, "No loaded configuration")
 	ConfigurationEditor.current:set({
-		lightSettings = LightSettingsEditor.toState(scope, configuration.lightSettings),
+		handlerConfiguration = HandlerConfigurationEditor.toState(scope, configuration.handlerConfiguration),
 		functions = FunctionsEditor.toState(scope, configuration.functions),
 		sirens = SirensEditor.toState(scope, configuration.sirens),
 	})
 	UIState.unsavedChanges:set(true)
 end
 
-function ConfigurationEditor.replaceLightSettings(settings: types.lightSettings)
+function ConfigurationEditor.replaceHandlerConfiguration(settings: types.handlerConfiguration)
 	local scope = ConfigurationEditor.scope
 	local current = Fusion.peek(ConfigurationEditor.current)
 	assert(scope ~= nil and current ~= nil, "No loaded configuration")
 	local updated = table.clone(current)
-	updated.lightSettings = LightSettingsEditor.toState(scope, settings)
+	updated.handlerConfiguration = HandlerConfigurationEditor.toState(scope, settings)
 	ConfigurationEditor.current:set(updated)
 	UIState.unsavedChanges:set(true)
 end
 
-function ConfigurationEditor.toConfiguration(): ChassisHandler.chassisConfiguration?
+function ConfigurationEditor.toConfiguration(): types.chassisConfiguration?
 	local scope = ConfigurationEditor.scope
 	local current = Fusion.peek(ConfigurationEditor.current)
 	if scope == nil or current == nil then
@@ -77,7 +79,7 @@ function ConfigurationEditor.toConfiguration(): ChassisHandler.chassisConfigurat
 	end
 
 	return {
-		lightSettings = LightSettingsEditor.toConfiguration(scope, current.lightSettings),
+		handlerConfiguration = HandlerConfigurationEditor.toConfiguration(scope, current.handlerConfiguration),
 		functions = FunctionsEditor.fromState(scope, current.functions),
 		sirens = SirensEditor.toConfiguration(scope, current.sirens),
 	}
@@ -113,9 +115,9 @@ local function getContext()
 	return ConfigurationEditor.scope, current
 end
 
-local LightSettingsEditorActions = LightSettingsEditor.createActions(function()
+local HandlerConfigurationEditorActions = HandlerConfigurationEditor.createActions(function()
 	local scope, current = getContext()
-	return scope, current.lightSettings, current.functions
+	return scope, current.handlerConfiguration, current.functions
 end)
 
 local SirensEditorActions = SirensEditor.createActions(function()
@@ -155,7 +157,7 @@ end)
 local actions: { [string]: any } = {}
 
 local actionGroups: { { [string]: any } } = {
-	LightSettingsEditorActions,
+	HandlerConfigurationEditorActions,
 	SirensEditorActions,
 	FunctionsEditorActions,
 	FlashersEditorActions,
@@ -174,4 +176,4 @@ return (
 	setmetatable(ConfigurationEditor, {
 		__index = actions,
 	}) :: any
-) :: typeof(ConfigurationEditor) & typeof(LightSettingsEditorActions) & typeof(SirensEditorActions) & typeof(FunctionsEditorActions) & typeof(FlashersEditorActions) & typeof(FadersEditorActions) & typeof(RotatorsEditorActions)
+) :: typeof(ConfigurationEditor) & typeof(HandlerConfigurationEditorActions) & typeof(SirensEditorActions) & typeof(FunctionsEditorActions) & typeof(FlashersEditorActions) & typeof(FadersEditorActions) & typeof(RotatorsEditorActions)

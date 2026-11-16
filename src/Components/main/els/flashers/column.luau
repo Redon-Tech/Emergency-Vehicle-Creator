@@ -6,7 +6,6 @@ local RedonUI = require("../../../../../Packages/redon-ui")
 local ConfigurationEditor = require("../../../../lib/ConfigurationEditor")
 local Editor = require("../../../../lib/ConfigurationEditor/FunctionsEditor/FlashersEditor")
 local types = require("../../../../types")
-local ChassisHandler = require("../../../../lib/ChassisHandler")
 local log = require("../../../../log")
 
 --[=[
@@ -26,7 +25,7 @@ return function(
 		CurrentPattern: Fusion.Value<types.selectedPattern?>,
 		locked: Fusion.Value<boolean>,
 		currentColor: Fusion.Value<number>,
-		colors: Fusion.UsedAs<{ ChassisHandler.color }>,
+		colors: Fusion.UsedAs<{ types.color }>,
 		lockedTo: Fusion.Value<{ section: number, column: number }?>,
 	}
 )

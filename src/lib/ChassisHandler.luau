@@ -6,7 +6,6 @@ local types = require("../types")
 local VehicleHandler = require("./VehicleHandler")
 local ChangeHistoryService = game:GetService("ChangeHistoryService")
 local ConfigurationCodec = require("./ConfigurationCodec")
-local Fusion = require("../../Packages/fusion")
 local SimilarityChecker = require("./SimilarityChecker")
 local handler = script.Parent.Parent.handler
 local exportHeader =
@@ -20,40 +19,23 @@ end
 
 local latestVersion = ConfigurationUpdater.version
 
-export type color = ConfigurationTypes.color
-export type lightSettings = ConfigurationTypes.lightSettings
-
-export type lightSettingsState = {
-	colors: Fusion.Value<{ color }>,
-	configuration: {
-		shouldChangeNeons: Fusion.Value<boolean>,
-		shouldChangeLights: Fusion.Value<boolean>,
-		shouldChangeLightos: Fusion.Value<boolean>,
-		shouldChangeParticleEmitters: Fusion.Value<boolean>,
-		partTransparency: Fusion.Value<number>,
-	},
-	lightGroups: Fusion.Value<{ { name: Fusion.Value<string>, lights: Fusion.Value<{ string }> } }>,
-}
-
-export type chassisConfiguration = ConfigurationTypes.chassisConfiguration
-
 type ChassisHandler = {
 	cache: {
 		[Model]: {
-			data: chassisConfiguration,
+			data: ConfigurationTypes.chassisConfiguration,
 			functions: ModuleScript,
 			sirens: ModuleScript,
-			lightSettings: ModuleScript,
+			handlerConfiguration: ModuleScript,
 		},
 	},
 	hasPluginInstalled: (self: ChassisHandler, model: Model) -> (boolean, LocalScript?),
 	hasEVCChassisPluginInstalled: (self: ChassisHandler, model: Model) -> (boolean, LocalScript?),
 	installPlugin: (self: ChassisHandler, model: Model) -> boolean,
-	getConfiguration: (self: ChassisHandler, model: Model) -> chassisConfiguration?,
-	saveConfiguration: (self: ChassisHandler, model: Model, data: chassisConfiguration) -> boolean,
-	getLights: (currentConfiguration: chassisConfiguration, model: Instance) -> { string },
+	getConfiguration: (self: ChassisHandler, model: Model) -> ConfigurationTypes.chassisConfiguration?,
+	saveConfiguration: (self: ChassisHandler, model: Model, data: ConfigurationTypes.chassisConfiguration) -> boolean,
+	getLights: (currentConfiguration: ConfigurationTypes.chassisConfiguration, model: Instance) -> { string },
 	getSirens: (model: Instance) -> { string },
-	defaults: chassisConfiguration,
+	defaults: ConfigurationTypes.chassisConfiguration,
 }
 
 local ChassisHandler = {
@@ -79,7 +61,7 @@ local ChassisHandler = {
 			},
 		},
 		sirens = {},
-		lightSettings = {
+		handlerConfiguration = {
 			version = latestVersion,
 			colors = {
 				{
@@ -119,7 +101,7 @@ local ChassisHandler = {
 					lightoColor = Color3.fromRGB(188, 12, 211),
 				},
 			},
-			configuration = {
+			lightConfiguration = {
 				shouldChangeNeons = true,
 				shouldChangeLights = true,
 				shouldChangeLightos = true,
@@ -513,7 +495,7 @@ end
 
 --- Retrieves the configuration for the given model.
 --- If the configuration is already cached, it will return the cached data.
-function ChassisHandler.getConfiguration(self: ChassisHandler, model: Model): chassisConfiguration?
+function ChassisHandler.getConfiguration(self: ChassisHandler, model: Model): types.chassisConfiguration?
 	if self.cache[model] then
 		return self.cache[model].data
 	end
@@ -534,16 +516,21 @@ function ChassisHandler.getConfiguration(self: ChassisHandler, model: Model): ch
 		return
 	end
 
+	local oldLightSettings = configuration:FindFirstChild("lightSettings") :: ModuleScript?
+	if oldLightSettings ~= nil then
+		oldLightSettings.Name = "handlerConfiguration"
+	end
+
 	local functions = configuration:FindFirstChild("functions") :: ModuleScript?
 	local sirens = configuration:FindFirstChild("sirens") :: ModuleScript?
-	local lightSettings = configuration:FindFirstChild("lightSettings") :: ModuleScript?
+	local handlerConfiguration = configuration:FindFirstChild("handlerConfiguration") :: ModuleScript?
 	if
 		functions == nil
 		or sirens == nil
-		or lightSettings == nil
+		or handlerConfiguration == nil
 		or functions:IsA("ModuleScript") == false
 		or sirens:IsA("ModuleScript") == false
-		or lightSettings:IsA("ModuleScript") == false
+		or handlerConfiguration:IsA("ModuleScript") == false
 	then
 		log.warn("Plugin installed but configuration is invalid")
 		return
@@ -557,19 +544,19 @@ function ChassisHandler.getConfiguration(self: ChassisHandler, model: Model): ch
 	if sirensData == nil then
 		return
 	end
-	local lightSettingsData = readConfigurationModule(lightSettings) :: lightSettings?
-	if lightSettingsData == nil then
+	local handlerConfigurationData = readConfigurationModule(handlerConfiguration) :: types.handlerConfiguration?
+	if handlerConfigurationData == nil then
 		return
 	end
 	local data = {
 		functions = functionsData,
 		sirens = sirensData,
-		lightSettings = lightSettingsData,
+		handlerConfiguration = handlerConfigurationData,
 	}
 	ConfigurationUpdater.update(data)
 	log.debug("Loaded configuration for", model.Name, data)
 
-	if data.lightSettings.version ~= latestVersion then
+	if data.handlerConfiguration.version ~= latestVersion then
 		local oldLoader = event:FindFirstChild("loader")
 		if oldLoader ~= nil then
 			oldLoader:Destroy()
@@ -580,19 +567,19 @@ function ChassisHandler.getConfiguration(self: ChassisHandler, model: Model): ch
 		Plugin.Source = handler.Source
 		ChangeHistoryService:SetWaypoint("Updated EVH")
 	end
-	data.lightSettings.version = latestVersion
+	data.handlerConfiguration.version = latestVersion
 
 	self.cache[model] = {
 		data = data,
 		functions = functions,
 		sirens = sirens,
-		lightSettings = lightSettings,
+		handlerConfiguration = handlerConfiguration,
 	}
 	return data
 end
 
 --- Saves the current configuration for the given model.
-function ChassisHandler.saveConfiguration(self: ChassisHandler, model: Model, data: chassisConfiguration): boolean
+function ChassisHandler.saveConfiguration(self: ChassisHandler, model: Model, data: types.chassisConfiguration): boolean
 	local configuration = self.cache[model]
 	if configuration == nil then
 		return false
@@ -600,9 +587,10 @@ function ChassisHandler.saveConfiguration(self: ChassisHandler, model: Model, da
 
 	local functionsSourceBase, functionsError = ConfigurationCodec.encode(data.functions)
 	local sirensSourceBase, sirensError = ConfigurationCodec.encode(data.sirens)
-	local lightSettingsSourceBase, lightSettingsError = ConfigurationCodec.encode(data.lightSettings)
-	if not functionsSourceBase or not sirensSourceBase or not lightSettingsSourceBase then
-		log.warn("Could not encode configuration", functionsError, sirensError, lightSettingsError)
+	local handlerConfigurationSourceBase, handlerConfigurationError =
+		ConfigurationCodec.encode(data.handlerConfiguration)
+	if not functionsSourceBase or not sirensSourceBase or not handlerConfigurationSourceBase then
+		log.warn("Could not encode configuration", functionsError, sirensError, handlerConfigurationError)
 		return false
 	end
 
@@ -612,11 +600,11 @@ function ChassisHandler.saveConfiguration(self: ChassisHandler, model: Model, da
 		data,
 		{ functionsSourceBase },
 		{ sirensSourceBase },
-		{ lightSettingsSourceBase }
+		{ handlerConfigurationSourceBase }
 	)
 	configuration.functions.Source = exportHeader .. functionsSourceBase
 	configuration.sirens.Source = exportHeader .. sirensSourceBase
-	configuration.lightSettings.Source = exportHeader .. lightSettingsSourceBase
+	configuration.handlerConfiguration.Source = exportHeader .. handlerConfigurationSourceBase
 	ChangeHistoryService:SetWaypoint("Saved configuration")
 	configuration.data = data
 
@@ -626,7 +614,7 @@ end
 --TODO: Create some algorithm to detect possible lights that already havent been used.
 --- Retrieves the list of possible lights from the current configuration.
 --- This includes lights from the configuration, light groups, and any other light names referenced.
-function ChassisHandler.getLights(currentConfiguration: chassisConfiguration, model: Instance): { string }
+function ChassisHandler.getLights(currentConfiguration: types.chassisConfiguration, model: Instance): { string }
 	local possibleLights = {}
 	for _, functions in currentConfiguration.functions do
 		for _, pattern in functions.patterns do
@@ -667,7 +655,7 @@ function ChassisHandler.getLights(currentConfiguration: chassisConfiguration, mo
 		end
 	end
 
-	for _, lightGroup in currentConfiguration.lightSettings.lightGroups do
+	for _, lightGroup in currentConfiguration.handlerConfiguration.lightGroups do
 		local possibleIndex = table.find(possibleLights, lightGroup.name)
 		if possibleIndex ~= nil then
 			table.remove(possibleLights, possibleIndex)

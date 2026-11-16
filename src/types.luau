@@ -33,7 +33,7 @@ export type saveBackupMode = "Encrypted" | "Unencrypted" | "None"
 
 export type color = ConfigurationTypes.color
 export type lightGroup = ConfigurationTypes.lightGroup
-export type lightSettings = ConfigurationTypes.lightSettings
+export type handlerConfiguration = ConfigurationTypes.handlerConfiguration
 export type chassisConfiguration = ConfigurationTypes.chassisConfiguration
 export type elsColor = ConfigurationTypes.elsColor
 export type flasherColumn = ConfigurationTypes.flasherColumn

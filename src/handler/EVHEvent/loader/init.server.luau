@@ -4,9 +4,9 @@
 local types = require("@self/modules/types")
 local ConfigurationUpdater = require("@self/modules/ConfigurationUpdater")
 local configuration = script.Parent.configuration
-local lightSettingsModule = configuration:WaitForChild("lightSettings")
-local lightSettings = (require :: any)(lightSettingsModule) :: types.lightSettings
-local version = lightSettings.version or 0
+local configurationModule = configuration:WaitForChild("handlerConfiguration")
+local handlerConfiguration = (require :: any)(configurationModule) :: types.configuration
+local version = handlerConfiguration.version or 0
 local versionInstance = Instance.new("NumberValue")
 versionInstance.Name = "version"
 versionInstance.Value = version
@@ -127,7 +127,7 @@ local function load()
 	ConfigurationUpdater.update({
 		functions = functions,
 		sirens = sirens,
-		lightSettings = lightSettings,
+		handlerConfiguration = handlerConfiguration,
 	})
 
 	driveSeat:GetPropertyChangedSignal("Occupant"):Connect(function()
@@ -258,7 +258,7 @@ local function load()
 			end
 		end
 	end
-	for _, lightGroup in lightSettings.lightGroups do
+	for _, lightGroup in handlerConfiguration.lightGroups do
 		local isRotator = if table.find(possibleRotators, lightGroup.name) ~= nil then true else false
 		for _, lightName in lightGroup.lights do
 			if table.find(possibleLights, lightName) == nil then

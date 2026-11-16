@@ -7,7 +7,6 @@ local ConfigurationEditor = require("../../../../lib/ConfigurationEditor")
 local Editor = require("../../../../lib/ConfigurationEditor/FunctionsEditor/FlashersEditor")
 local types = require("../../../../types")
 local popup = require("../../../popup")
-local ChassisHandler = require("../../../../lib/ChassisHandler")
 local assets = require("../../../../assets")
 local log = require("../../../../log")
 
@@ -29,7 +28,7 @@ type FlasherSection = Editor.FlasherSectionState & { currentRow: Fusion.Value<nu
 return function(
 	baseScope: types.Scope,
 	props: {
-		colors: Fusion.UsedAs<{ ChassisHandler.color }>,
+		colors: Fusion.UsedAs<{ types.color }>,
 		currentColor: Fusion.Value<number>,
 		playing: Fusion.Value<boolean>,
 		drawing: Fusion.Value<number>,

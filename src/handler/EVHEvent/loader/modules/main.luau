@@ -61,7 +61,7 @@ local function changeColor(vehicle: Instance, functionId: number, lightName: str
 		return
 	end
 	local lightData = vehicleData.lights[lightName]
-	local colorData = vehicleData.configuration.lightSettings.colors[color]
+	local colorData = vehicleData.configuration.colors[color]
 	if colorData == nil then
 		return
 	end
@@ -72,19 +72,19 @@ local function changeColor(vehicle: Instance, functionId: number, lightName: str
 				continue
 			end
 		end
-		if vehicleData.configuration.lightSettings.configuration.shouldChangeNeons == true then
+		if vehicleData.configuration.lightConfiguration.shouldChangeNeons == true then
 			part.Color = colorData.partColor
 		end
 		local lightInstances = lights[part]
 		if lightInstances == nil then
 			continue
 		end
-		if vehicleData.configuration.lightSettings.configuration.shouldChangeLights == true then
+		if vehicleData.configuration.lightConfiguration.shouldChangeLights == true then
 			for _, light in lightInstances.lights do
 				light.Color = colorData.lightColor
 			end
 		end
-		if vehicleData.configuration.lightSettings.configuration.shouldChangeLightos == true then
+		if vehicleData.configuration.lightConfiguration.shouldChangeLightos == true then
 			for _, lighto in lightInstances.colorableLightos do
 				for _, image in lighto.images do
 					image.ImageColor3 = colorData.lightoColor
@@ -108,21 +108,19 @@ end
 
 --- Turns on or off a light.
 local function setLight(vehicleData: types.vehicle, part: BasePart, state: boolean)
-	if vehicleData.configuration.lightSettings.configuration.shouldChangeNeons == true then
-		part.Transparency = if state == true
-			then vehicleData.configuration.lightSettings.configuration.partTransparency
-			else 1
+	if vehicleData.configuration.lightConfiguration.shouldChangeNeons == true then
+		part.Transparency = if state == true then vehicleData.configuration.lightConfiguration.partTransparency else 1
 	end
 	local lightInstances = lights[part]
 	if lightInstances == nil then
 		return
 	end
-	if vehicleData.configuration.lightSettings.configuration.shouldChangeLights == true then
+	if vehicleData.configuration.lightConfiguration.shouldChangeLights == true then
 		for _, light in lightInstances.lights do
 			light.Enabled = state
 		end
 	end
-	if vehicleData.configuration.lightSettings.configuration.shouldChangeLightos == true then
+	if vehicleData.configuration.lightConfiguration.shouldChangeLightos == true then
 		for _, lighto in lightInstances.colorableLightos do
 			lighto.lighto.Enabled = state
 		end
@@ -135,7 +133,7 @@ local function setLight(vehicleData: types.vehicle, part: BasePart, state: boole
 			end
 		end
 	end
-	if vehicleData.configuration.lightSettings.configuration.shouldChangeParticleEmitters == true then
+	if vehicleData.configuration.lightConfiguration.shouldChangeParticleEmitters == true then
 		for _, particleEmitter in lightInstances.particleEmitters do
 			particleEmitter.Enabled = state
 		end
@@ -203,7 +201,7 @@ local function setLightTransparency(
 		return
 	end
 	local lightData = vehicleData.lights[lightName]
-	local colorData = vehicleData.configuration.lightSettings.colors[color]
+	local colorData = vehicleData.configuration.colors[color]
 	if colorData == nil then
 		return
 	end
@@ -224,20 +222,20 @@ local function setLightTransparency(
 				changeColor(vehicle, functionId, part.Name, color)
 			end
 		end
-		if vehicleData.configuration.lightSettings.configuration.shouldChangeNeons == true then
+		if vehicleData.configuration.lightConfiguration.shouldChangeNeons == true then
 			part.Transparency = transparency
 		end
 		local lightInstances = lights[part]
 		if lightInstances == nil then
 			continue
 		end
-		if vehicleData.configuration.lightSettings.configuration.shouldChangeLights == true then
+		if vehicleData.configuration.lightConfiguration.shouldChangeLights == true then
 			for _, light in lightInstances.lights do
 				light.Enabled = true
 				light.Brightness = (light:GetAttribute("defaultBrightness") :: number) * (1 - transparency)
 			end
 		end
-		if vehicleData.configuration.lightSettings.configuration.shouldChangeLightos == true then
+		if vehicleData.configuration.lightConfiguration.shouldChangeLightos == true then
 			for _, lighto in lightInstances.colorableLightos do
 				lighto.lighto.Enabled = true
 				for _, image in lighto.images do
@@ -260,7 +258,7 @@ local function setLightTransparency(
 				end
 			end
 		end
-		if vehicleData.configuration.lightSettings.configuration.shouldChangeParticleEmitters == true then
+		if vehicleData.configuration.lightConfiguration.shouldChangeParticleEmitters == true then
 			for _, particleEmitter in lightInstances.particleEmitters do
 				particleEmitter.Enabled = transparency < 1
 				particleEmitter.Transparency = NumberSequence.new(transparency)
@@ -295,12 +293,12 @@ local function resetLightTransparency(vehicle: Instance, lightName: string)
 		if lightInstances == nil then
 			continue
 		end
-		if vehicleData.configuration.lightSettings.configuration.shouldChangeLights == true then
+		if vehicleData.configuration.lightConfiguration.shouldChangeLights == true then
 			for _, light in lightInstances.lights do
 				light.Brightness = light:GetAttribute("defaultBrightness") :: number
 			end
 		end
-		if vehicleData.configuration.lightSettings.configuration.shouldChangeLightos == true then
+		if vehicleData.configuration.lightConfiguration.shouldChangeLightos == true then
 			for _, lighto in lightInstances.colorableLightos do
 				for _, image in lighto.images do
 					image.ImageTransparency = image:GetAttribute("defaultImageTransparency") :: number
@@ -315,7 +313,7 @@ local function resetLightTransparency(vehicle: Instance, lightName: string)
 				end
 			end
 		end
-		if vehicleData.configuration.lightSettings.configuration.shouldChangeParticleEmitters == true then
+		if vehicleData.configuration.lightConfiguration.shouldChangeParticleEmitters == true then
 			for _, particleEmitter in lightInstances.particleEmitters do
 				particleEmitter.Transparency = NumberSequence.new(0)
 			end
@@ -557,13 +555,11 @@ local function lightDescendantAdded(
 	lightData: light,
 	colorNames: { string }
 )
-	if lighto:IsA("Light") and vehicleData.configuration.lightSettings.configuration.shouldChangeLights then
+	if lighto:IsA("Light") and vehicleData.configuration.lightConfiguration.shouldChangeLights then
 		lighto.Enabled = false
 		lighto:SetAttribute("defaultBrightness", lighto.Brightness)
 		table.insert(lightData.lights, lighto)
-	elseif
-		lighto:IsA("LayerCollector") and vehicleData.configuration.lightSettings.configuration.shouldChangeLightos
-	then
+	elseif lighto:IsA("LayerCollector") and vehicleData.configuration.lightConfiguration.shouldChangeLightos then
 		lighto.Enabled = false
 
 		local images = {}
@@ -583,15 +579,14 @@ local function lightDescendantAdded(
 			table.insert(lightData.lightos[lighto.Name], { lighto = lighto, images = images })
 		end
 	elseif
-		lighto:IsA("ParticleEmitter")
-		and vehicleData.configuration.lightSettings.configuration.shouldChangeParticleEmitters
+		lighto:IsA("ParticleEmitter") and vehicleData.configuration.lightConfiguration.shouldChangeParticleEmitters
 	then
 		lighto.Enabled = false
 		lighto.Transparency = NumberSequence.new(0)
 		table.insert(lightData.particleEmitters, lighto)
 	elseif
 		(lighto:IsA("ImageLabel") or lighto:IsA("ImageButton"))
-		and vehicleData.configuration.lightSettings.configuration.shouldChangeLightos
+		and vehicleData.configuration.lightConfiguration.shouldChangeLightos
 	then
 		if lighto:GetAttribute("defaultImageTransparency") == nil then
 			lighto:SetAttribute("defaultImageTransparency", lighto.ImageTransparency)
@@ -636,7 +631,7 @@ local function addLight(vehicleData: types.vehicle, light: Instance, vehicle: In
 			connections = {},
 		}
 		local colorNames = {}
-		for _, color in vehicleData.configuration.lightSettings.colors do
+		for _, color in vehicleData.configuration.colors do
 			table.insert(colorNames, color.name)
 		end
 		for _, lighto in light:GetDescendants() do

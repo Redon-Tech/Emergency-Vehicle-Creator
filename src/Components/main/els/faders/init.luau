@@ -8,7 +8,6 @@ local popup = require("../../popup")
 local Editor = require("../../../lib/ConfigurationEditor/FunctionsEditor/FadersEditor")
 local FunctionsEditor = require("../../../lib/ConfigurationEditor/FunctionsEditor")
 local ConfigurationEditor = require("../../../lib/ConfigurationEditor")
-local ChassisHandler = require("../../../lib/ChassisHandler")
 local assets = require("../../../assets")
 local log = require("../../../log")
 local RunService = game:GetService("RunService")
@@ -45,11 +44,11 @@ return function(baseScope: types.Scope, props: props): Fusion.Child
 
 	local colors = scope:Computed(function(use)
 		local configuration = use(ConfigurationEditor.current)
-		local result: { ChassisHandler.color } = {}
+		local result: { types.color } = {}
 		if configuration == nil then
 			return result
 		end
-		for _, color in use(configuration.lightSettings.colors) do
+		for _, color in use(configuration.handlerConfiguration.colors) do
 			table.insert(result, {
 				name = use(color.name),
 				partColor = use(color.partColor),

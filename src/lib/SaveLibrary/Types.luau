@@ -30,7 +30,7 @@ export type SaveLibrary = {
 	faderSteps: Collection<types.faderData>,
 	rotatorSections: Collection<types.rotatorSection>,
 	rotatorSteps: Collection<types.rotatorData>,
-	lightSettings: Collection<types.lightSettings>,
+	handlerConfiguration: Collection<types.handlerConfiguration>,
 	colors: Collection<types.color>,
 	lightGroups: Collection<types.lightGroup>,
 	configurations: Collection<types.chassisConfiguration>,

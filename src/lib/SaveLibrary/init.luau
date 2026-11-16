@@ -213,7 +213,8 @@ function SaveLibrary.init(plugin: Plugin): ImportReport
 	SaveLibrary.functions = createCollection<<types.elsFunction>>(plugin, "function", Schemas["function"])
 	SaveLibrary.activations = createCollection<<types.activation>>(plugin, "activation", Schemas.activation)
 	SaveLibrary.sirens = createCollection<<types.siren>>(plugin, "siren", Schemas.siren)
-	SaveLibrary.lightSettings = createCollection<<types.lightSettings>>(plugin, "lightSettings", Schemas.lightSettings)
+	SaveLibrary.handlerConfiguration =
+		createCollection<<types.handlerConfiguration>>(plugin, "handlerConfiguration", Schemas.handlerConfiguration)
 	SaveLibrary.colors = createCollection<<types.color>>(plugin, "color", Schemas.color)
 	SaveLibrary.lightGroups = createCollection<<types.lightGroup>>(plugin, "lightGroup", Schemas.lightGroup)
 	SaveLibrary.configurations =

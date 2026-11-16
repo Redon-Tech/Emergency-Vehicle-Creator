@@ -43,7 +43,7 @@ return {
 			lightoColor = Color3.fromRGB(188, 12, 211),
 		},
 	},
-	configuration = {
+	lightConfiguration = {
 		shouldChangeNeons = true,
 		shouldChangeLights = true,
 		shouldChangeLightos = true,

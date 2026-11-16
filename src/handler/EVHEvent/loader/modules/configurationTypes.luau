@@ -10,10 +10,10 @@ export type color = {
 
 export type lightGroup = { name: string, lights: { string } }
 
-export type lightSettings = {
+export type handlerConfiguration = {
 	version: number,
 	colors: { color },
-	configuration: {
+	lightConfiguration: {
 		shouldChangeNeons: boolean,
 		shouldChangeLights: boolean,
 		shouldChangeLightos: boolean,
@@ -24,7 +24,7 @@ export type lightSettings = {
 }
 
 export type chassisConfiguration = {
-	lightSettings: lightSettings,
+	handlerConfiguration: handlerConfiguration,
 	functions: { elsFunction },
 	sirens: { siren },
 }

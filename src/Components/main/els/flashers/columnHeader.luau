@@ -6,7 +6,6 @@ local RedonUI = require("../../../../../Packages/redon-ui")
 local ConfigurationEditor = require("../../../../lib/ConfigurationEditor")
 local Editor = require("../../../../lib/ConfigurationEditor/FunctionsEditor/FlashersEditor")
 local types = require("../../../../types")
-local ChassisHandler = require("../../../../lib/ChassisHandler")
 local assets = require("../../../../assets")
 local SettingsHandler = require("../../../../lib/SettingsHandler")
 
@@ -24,7 +23,7 @@ return function(
 		sectionKey: number,
 		columnData: Editor.FlasherColumnState,
 		columnPositions: Fusion.Value<{ [number]: { scope: any, value: Fusion.Value<Vector2> } }>,
-		colors: Fusion.UsedAs<{ ChassisHandler.color }>,
+		colors: Fusion.UsedAs<{ types.color }>,
 		playing: Fusion.Value<boolean>,
 		size: Fusion.Value<Vector2>,
 		position: Fusion.Value<Vector2>,

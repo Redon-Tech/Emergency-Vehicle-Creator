@@ -2,8 +2,10 @@
 local V0_05 = { version = 0.05 }
 
 function V0_05.update(data: any)
-	if data.lightSettings.configuration.shouldChangeParticleEmitters == nil then
-		data.lightSettings.configuration.shouldChangeParticleEmitters = false
+	local configuration = data.handlerConfiguration
+	local lightConfiguration = configuration.lightConfiguration or configuration.configuration
+	if lightConfiguration.shouldChangeParticleEmitters == nil then
+		lightConfiguration.shouldChangeParticleEmitters = false
 	end
 end
 

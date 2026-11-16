@@ -34,7 +34,7 @@ return function(scope: types.Scope, props: props)
 		if configuration == nil then
 			return {}
 		end
-		return use(configuration.lightSettings.colors)
+		return use(configuration.handlerConfiguration.colors)
 	end)
 
 	local rows = scope:ForPairs(colors, function(_, scope: types.Scope, key, colorData): (number, createChildren.Row)
@@ -101,7 +101,7 @@ return function(scope: types.Scope, props: props)
 											GetValue = function(): types.color?
 												local configuration = ConfigurationEditor.toConfiguration()
 												return if configuration
-													then configuration.lightSettings.colors[key]
+													then configuration.handlerConfiguration.colors[key]
 													else nil
 											end,
 											OnLoad = ConfigurationEditor.addColor,
@@ -166,7 +166,7 @@ return function(scope: types.Scope, props: props)
 										GetValue = function(): types.color?
 											local configuration = ConfigurationEditor.toConfiguration()
 											return if configuration
-												then configuration.lightSettings.colors[key]
+												then configuration.handlerConfiguration.colors[key]
 												else nil
 										end,
 										OnLoad = ConfigurationEditor.addColor,

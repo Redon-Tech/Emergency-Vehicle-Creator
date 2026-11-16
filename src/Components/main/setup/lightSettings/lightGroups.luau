@@ -35,7 +35,7 @@ return function(scope: types.Scope, props: props)
 		if not currentConfiguration then
 			return {}
 		end
-		local lightGroups = use(currentConfiguration.lightSettings.lightGroups)
+		local lightGroups = use(currentConfiguration.handlerConfiguration.lightGroups)
 		if lightGroups == nil then
 			return {}
 		end
@@ -201,7 +201,7 @@ return function(scope: types.Scope, props: props)
 													GetValue = function(): types.lightGroup?
 														local configuration = ConfigurationEditor.toConfiguration()
 														return if configuration
-															then configuration.lightSettings.lightGroups[key]
+															then configuration.handlerConfiguration.lightGroups[key]
 															else nil
 													end,
 													OnLoad = ConfigurationEditor.addLightGroup,
@@ -450,7 +450,7 @@ return function(scope: types.Scope, props: props)
 							local currentConfiguration = scope.peek(ConfigurationEditor.current)
 							if currentConfiguration then
 								local usedNames = {}
-								for _, group in scope.peek(currentConfiguration.lightSettings.lightGroups) do
+								for _, group in scope.peek(currentConfiguration.handlerConfiguration.lightGroups) do
 									usedNames[scope.peek(group.name)] = true
 								end
 								local groupName = "Group"

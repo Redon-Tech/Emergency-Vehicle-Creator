@@ -22,11 +22,10 @@ export type lights = {
 }
 
 export type color = ConfigurationTypes.color
-export type lightSettings = ConfigurationTypes.lightSettings
+export type configuration = ConfigurationTypes.handlerConfiguration
 
 -- The handler initializes ELS separately from siren playback.
-export type chassisConfiguration = {
-	lightSettings: lightSettings,
+export type chassisConfiguration = configuration & {
 	functions: { elsFunction },
 }
 

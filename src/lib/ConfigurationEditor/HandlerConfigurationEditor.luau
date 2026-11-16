@@ -1,7 +1,6 @@
 -- Redon Tech Emergency Vehicle Creator, MIT License
 local log = require("../../log")
 local types = require("../../types")
-local ChassisHandler = require("../ChassisHandler")
 local FunctionsEditor = require("./FunctionsEditor")
 local FadersEditor = require("./FunctionsEditor/FadersEditor")
 local RotatorsEditor = require("./FunctionsEditor/RotatorsEditor")
@@ -15,9 +14,9 @@ export type ColorState = {
 	lightoColor: Fusion.Value<Color3>,
 }
 
-export type LightSettingsState = {
+export type HandlerConfigurationState = {
 	colors: Fusion.Value<{ ColorState }>,
-	configuration: {
+	lightConfiguration: {
 		shouldChangeNeons: Fusion.Value<boolean>,
 		shouldChangeLights: Fusion.Value<boolean>,
 		shouldChangeLightos: Fusion.Value<boolean>,
@@ -39,14 +38,14 @@ export type LightSettingConfigurationKeys =
 	| "shouldChangeParticleEmitters"
 	| "partTransparency"
 
-local LightSettingsEditor = {}
+local HandlerConfigurationEditor = {}
 
-function LightSettingsEditor.toState(
+function HandlerConfigurationEditor.toState(
 	scope: types.Scope,
-	configuration: ChassisHandler.lightSettings
-): LightSettingsState
-	log.debug("LightSettingsEditor.toState called with configuration", configuration)
-	LightSettingsEditor.version = configuration.version
+	configuration: types.handlerConfiguration
+): HandlerConfigurationState
+	log.debug("HandlerConfigurationEditor.toState called with configuration", configuration)
+	HandlerConfigurationEditor.version = configuration.version
 
 	local colors = {}
 	for _, color in ipairs(configuration.colors) do
@@ -68,22 +67,22 @@ function LightSettingsEditor.toState(
 
 	return {
 		colors = scope:Value(colors),
-		configuration = {
-			shouldChangeNeons = scope:Value(configuration.configuration.shouldChangeNeons),
-			shouldChangeLights = scope:Value(configuration.configuration.shouldChangeLights),
-			shouldChangeLightos = scope:Value(configuration.configuration.shouldChangeLightos),
-			shouldChangeParticleEmitters = scope:Value(configuration.configuration.shouldChangeParticleEmitters),
-			partTransparency = scope:Value(configuration.configuration.partTransparency),
+		lightConfiguration = {
+			shouldChangeNeons = scope:Value(configuration.lightConfiguration.shouldChangeNeons),
+			shouldChangeLights = scope:Value(configuration.lightConfiguration.shouldChangeLights),
+			shouldChangeLightos = scope:Value(configuration.lightConfiguration.shouldChangeLightos),
+			shouldChangeParticleEmitters = scope:Value(configuration.lightConfiguration.shouldChangeParticleEmitters),
+			partTransparency = scope:Value(configuration.lightConfiguration.partTransparency),
 		},
 		lightGroups = scope:Value(lightGroups),
 	}
 end
 
-function LightSettingsEditor.toConfiguration(
+function HandlerConfigurationEditor.toConfiguration(
 	scope: types.Scope,
-	state: LightSettingsState
-): ChassisHandler.lightSettings
-	log.debug("LightSettingsEditor.toConfiguration called with state", state)
+	state: HandlerConfigurationState
+): types.handlerConfiguration
+	log.debug("HandlerConfigurationEditor.toConfiguration called with state", state)
 	local colors = {}
 	for _, colorState in ipairs(scope.peek(state.colors)) do
 		table.insert(colors, {
@@ -103,20 +102,20 @@ function LightSettingsEditor.toConfiguration(
 	end
 
 	return {
-		version = LightSettingsEditor.version,
+		version = HandlerConfigurationEditor.version,
 		colors = colors,
-		configuration = {
-			shouldChangeNeons = scope.peek(state.configuration.shouldChangeNeons),
-			shouldChangeLights = scope.peek(state.configuration.shouldChangeLights),
-			shouldChangeLightos = scope.peek(state.configuration.shouldChangeLightos),
-			shouldChangeParticleEmitters = scope.peek(state.configuration.shouldChangeParticleEmitters),
-			partTransparency = scope.peek(state.configuration.partTransparency),
+		lightConfiguration = {
+			shouldChangeNeons = scope.peek(state.lightConfiguration.shouldChangeNeons),
+			shouldChangeLights = scope.peek(state.lightConfiguration.shouldChangeLights),
+			shouldChangeLightos = scope.peek(state.lightConfiguration.shouldChangeLightos),
+			shouldChangeParticleEmitters = scope.peek(state.lightConfiguration.shouldChangeParticleEmitters),
+			partTransparency = scope.peek(state.lightConfiguration.partTransparency),
 		},
 		lightGroups = lightGroups,
 	}
 end
 
-function LightSettingsEditor.removeColorReferences(
+function HandlerConfigurationEditor.removeColorReferences(
 	scope: types.Scope,
 	functions: FunctionsEditor.FunctionsState,
 	removedId: number
@@ -158,8 +157,9 @@ function LightSettingsEditor.removeColorReferences(
 	end
 end
 
-function LightSettingsEditor.createActions(
-	getContext: () -> (types.Scope, LightSettingsState, FunctionsEditor.FunctionsState)
+function HandlerConfigurationEditor.createActions(
+	getContext: (
+	) -> (types.Scope, HandlerConfigurationState, FunctionsEditor.FunctionsState)
 )
 	local actions = {}
 
@@ -167,7 +167,7 @@ function LightSettingsEditor.createActions(
 		Colors
 	]]
 
-	function actions.addColor(color: ChassisHandler.color)
+	function actions.addColor(color: types.color)
 		local scope, state = getContext()
 
 		local colors = scope.peek(state.colors)
@@ -187,7 +187,7 @@ function LightSettingsEditor.createActions(
 		if colors[index] == nil then
 			return
 		end
-		LightSettingsEditor.removeColorReferences(scope, functions, index)
+		HandlerConfigurationEditor.removeColorReferences(scope, functions, index)
 		table.remove(colors, index)
 		state.colors:set(colors)
 		UIState.unsavedChanges:set(true)
@@ -221,13 +221,13 @@ function LightSettingsEditor.createActions(
 
 	function actions.getConfiguration(key: LightSettingConfigurationKeys): unknown
 		local scope, state = getContext()
-		return scope.peek(state.configuration[key])
+		return scope.peek(state.lightConfiguration[key])
 	end
 
 	function actions.updateConfiguration(key: LightSettingConfigurationKeys, value: unknown)
 		local _, state = getContext()
 
-		state.configuration[key]:set(value)
+		state.lightConfiguration[key]:set(value)
 		UIState.unsavedChanges:set(true)
 	end
 
@@ -281,4 +281,4 @@ function LightSettingsEditor.createActions(
 	return actions
 end
 
-return LightSettingsEditor
+return HandlerConfigurationEditor

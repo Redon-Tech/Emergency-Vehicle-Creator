@@ -5,7 +5,6 @@ local Fusion = require("../../../../Packages/fusion")
 local RedonUI = require("../../../../Packages/redon-ui")
 local types = require("../../../types")
 local popup = require("../../popup")
-local ChassisHandler = require("../../../lib/ChassisHandler")
 local Editor = require("../../../lib/ConfigurationEditor/FunctionsEditor/FlashersEditor")
 local FunctionsEditor = require("../../../lib/ConfigurationEditor/FunctionsEditor")
 local ConfigurationEditor = require("../../../lib/ConfigurationEditor")
@@ -39,11 +38,11 @@ return function(baseScope: types.Scope, props: props): Fusion.Child
 
 	local colors = scope:Computed(function(use)
 		local configuration = use(ConfigurationEditor.current)
-		local result: { ChassisHandler.color } = {}
+		local result: { types.color } = {}
 		if configuration == nil then
 			return result
 		end
-		for _, color in use(configuration.lightSettings.colors) do
+		for _, color in use(configuration.handlerConfiguration.colors) do
 			table.insert(result, {
 				name = use(color.name),
 				partColor = use(color.partColor),
@@ -340,37 +339,34 @@ return function(baseScope: types.Scope, props: props): Fusion.Child
 								[Fusion.Out "AbsoluteContentSize"] = headerSize :: unknown,
 							},
 
-							scope:ForPairs(
-								colors,
-								function(_, scope: typeof(scope), key: number, value: ChassisHandler.color)
-									local color = scope.getColorByName(value.name, value.lightoColor)
-									return key,
-										scope:textButton {
-											Size = UDim2.fromScale(0.078125, 0.8333333333),
-											Text = value.name,
-											TextScaled = true,
-											MaxTextSize = 35,
-											CornerRadius = UDim.new(0.2, 0),
-											Border = 2,
-											Reactive = true,
-											BackgroundColor3 = scope:Computed(function(use)
-												return if use(currentColor) == key
-													then color
-													else currentTheme.colors.mantle
-											end),
-											TextColor3 = scope:Computed(function(use)
-												return if use(currentColor) == key
-													then currentTheme.colors.mantle
-													else color
-											end),
-											LayoutOrder = key,
+							scope:ForPairs(colors, function(_, scope: typeof(scope), key: number, value: types.color)
+								local color = scope.getColorByName(value.name, value.lightoColor)
+								return key,
+									scope:textButton {
+										Size = UDim2.fromScale(0.078125, 0.8333333333),
+										Text = value.name,
+										TextScaled = true,
+										MaxTextSize = 35,
+										CornerRadius = UDim.new(0.2, 0),
+										Border = 2,
+										Reactive = true,
+										BackgroundColor3 = scope:Computed(function(use)
+											return if use(currentColor) == key
+												then color
+												else currentTheme.colors.mantle
+										end),
+										TextColor3 = scope:Computed(function(use)
+											return if use(currentColor) == key
+												then currentTheme.colors.mantle
+												else color
+										end),
+										LayoutOrder = key,
 
-											[Fusion.OnEvent "Activated"] = function()
-												currentColor:set(key)
-											end,
-										}
-								end
-							),
+										[Fusion.OnEvent "Activated"] = function()
+											currentColor:set(key)
+										end,
+									}
+							end),
 
 							scope:iconButton {
 								Size = UDim2.fromScale(0.0260416667, 0.8333333333),

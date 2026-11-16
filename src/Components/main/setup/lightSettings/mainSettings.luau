@@ -8,12 +8,18 @@ local popup = require("../../../popup")
 local savePopup = require("../../savePopup")
 local types = require("../../../../types")
 local ConfigurationEditor = require("../../../../lib/ConfigurationEditor")
-local LightSettingsEditor = require("../../../../lib/ConfigurationEditor/LightSettingsEditor")
+local HandlerConfigurationEditor = require("../../../../lib/ConfigurationEditor/HandlerConfigurationEditor")
 
 local mainSettings: {
 	{
 		name: string,
-		data: { { index: LightSettingsEditor.LightSettingConfigurationKeys, name: string, type: "boolean" | "number" } },
+		data: {
+			{
+				index: HandlerConfigurationEditor.LightSettingConfigurationKeys,
+				name: string,
+				type: "boolean" | "number",
+			}
+		},
 	}
 } =
 	{
@@ -189,7 +195,7 @@ return function(scope: types.Scope, props: props)
 														local currentConfiguration = use(ConfigurationEditor.current)
 														if currentConfiguration then
 															return use(
-																currentConfiguration.lightSettings.configuration[value.index]
+																currentConfiguration.handlerConfiguration.lightConfiguration[value.index]
 															)
 														end
 														return false
@@ -207,7 +213,9 @@ return function(scope: types.Scope, props: props)
 
 									local draftValue = scope:Value(
 										tostring(
-											scope.peek(currentConfiguration.lightSettings.configuration[value.index])
+											scope.peek(
+												currentConfiguration.handlerConfiguration.lightConfiguration[value.index]
+											)
 										)
 									)
 
@@ -285,12 +293,12 @@ return function(scope: types.Scope, props: props)
 					local menu: Instance = lightSettingsSaveMenu
 						or savePopup(scope, {
 							Title = "Light Settings",
-							Collection = SaveLibrary.lightSettings,
-							GetValue = function(): types.lightSettings?
+							Collection = SaveLibrary.handlerConfiguration,
+							GetValue = function(): types.handlerConfiguration?
 								local configuration = ConfigurationEditor.toConfiguration()
-								return if configuration then configuration.lightSettings else nil
+								return if configuration then configuration.handlerConfiguration else nil
 							end,
-							OnLoad = ConfigurationEditor.replaceLightSettings,
+							OnLoad = ConfigurationEditor.replaceHandlerConfiguration,
 						})
 					lightSettingsSaveMenu = menu
 					popup:customPopup(scope, menu)

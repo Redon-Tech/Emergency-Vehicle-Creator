@@ -5,7 +5,6 @@ local Fusion = require("../../../../../Packages/fusion")
 local RedonUI = require("../../../../../Packages/redon-ui")
 local types = require("../../../../types")
 local popup = require("../../../popup")
-local ChassisHandler = require("../../../../lib/ChassisHandler")
 local ConfigurationEditor = require("../../../../lib/ConfigurationEditor")
 local Editor = require("../../../../lib/ConfigurationEditor/FunctionsEditor/RotatorsEditor")
 local assets = require("../../../../assets")
@@ -36,7 +35,7 @@ return function(
 		rotator: RotatorSection,
 		playing: Fusion.Value<boolean>,
 		holdingShift: Fusion.Value<boolean>,
-		colors: Fusion.UsedAs<{ ChassisHandler.color }>,
+		colors: Fusion.UsedAs<{ types.color }>,
 		rotators: Fusion.UsedAs<{ RotatorSection }>,
 		temporarlyPause: () -> () -> (),
 		onEdited: () -> (),

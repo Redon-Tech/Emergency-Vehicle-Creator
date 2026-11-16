@@ -5,7 +5,6 @@ local Fusion = require("../../../../../Packages/fusion")
 local RedonUI = require("../../../../../Packages/redon-ui")
 local types = require("../../../../types")
 local popup = require("../../../popup")
-local ChassisHandler = require("../../../../lib/ChassisHandler")
 local ConfigurationEditor = require("../../../../lib/ConfigurationEditor")
 local Editor = require("../../../../lib/ConfigurationEditor/FunctionsEditor/FadersEditor")
 local assets = require("../../../../assets")
@@ -39,7 +38,7 @@ return function(
 		onEdited: () -> (),
 		holdingShift: Fusion.Value<boolean>,
 		playing: Fusion.Value<boolean>,
-		colors: Fusion.UsedAs<{ ChassisHandler.color }>,
+		colors: Fusion.UsedAs<{ types.color }>,
 		addFader: (atPoint: number) -> (),
 		CurrentPattern: Fusion.Value<types.selectedPattern?>,
 	}
