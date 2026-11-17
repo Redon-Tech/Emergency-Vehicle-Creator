@@ -11,6 +11,8 @@ local FunctionsEditor = require("../../../../lib/ConfigurationEditor/FunctionsEd
 local popup = require("../../../popup")
 local createChildren = require("../createChildren")
 local controls = require("../controls")
+local ChassisHandler = require("../../../../lib/ChassisHandler")
+local addLightsPopup = require("../../els/flashers/addLightsPopup")
 local VehicleHandler = require("../../../../lib/VehicleHandler")
 
 type ActivationType = "Standard" | "Default" | "Override" | "AG-Event"
@@ -59,7 +61,8 @@ local SPRING_DAMPING = 0.75
 	Activations Page
 	Creates the activations page for the functions page
 ]]
-return function(scope: types.Scope, props: props)
+return function(baseScope: types.Scope, props: props)
+	local scope = baseScope:innerScope { addLightsPopup = addLightsPopup }
 	local currentTheme = RedonUI.theme.theme:now()
 	local activationsLoadMenu: Instance? = nil
 	local patternsLoadMenu: Instance? = nil
@@ -150,7 +153,7 @@ return function(scope: types.Scope, props: props)
 
 	local patternRows = scope:ForPairs(
 		patterns,
-		function(_, scope: types.Scope, key: number): (number, createChildren.Row)
+		function(_, scope: typeof(scope), key: number): (number, createChildren.Row)
 			local patternsSaveMenu: Instance? = nil
 			local index = scope:Value(key)
 			return key,
@@ -239,6 +242,40 @@ return function(scope: types.Scope, props: props)
 								props.CurrentPage:set("Flashers")
 								props.CurrentPanel:set("ELS Setup")
 								props.ReturnTo:set("vehicleSetup")
+
+								local pattern = scope.peek(patterns)[key]
+								if pattern == nil or #scope.peek(pattern.flashers) > 0 then
+									return
+								end
+
+								local vehicle = scope.peek(props.CurrentVehicle)
+								local configuration = ConfigurationEditor.toConfiguration()
+								local names = {}
+								if typeof(vehicle) == "Instance" and configuration then
+									local metadata = ChassisHandler:getEditorMetadata(vehicle)
+									names = ChassisHandler.getLights(configuration, vehicle, metadata)
+								end
+
+								popup:customPopup(
+									scope,
+									scope:addLightsPopup {
+										Names = names,
+										OnConfirm = function(lights: { string })
+											local columns: { types.flasherColumn } = {}
+											for _, name in lights do
+												table.insert(columns, { lightName = name, rows = table.create(10, 0) })
+											end
+
+											if #columns > 0 then
+												ConfigurationEditor.addFlasherSection(selectedFunction, key, {
+													waitTime = 0.05,
+													rowCount = 10,
+													columns = columns,
+												})
+											end
+										end,
+									}
+								)
 							end,
 							OnDelete = function()
 								popup:addPopup(scope, {
