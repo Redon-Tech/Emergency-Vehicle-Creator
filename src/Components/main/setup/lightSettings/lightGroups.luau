@@ -9,6 +9,7 @@ local types = require("../../../../types")
 local assets = require("../../../../assets")
 local ConfigurationEditor = require("../../../../lib/ConfigurationEditor")
 local popup = require("../../../popup")
+local lightSelector = require("../../lightSelector")
 
 type LightGroup = { name: Fusion.Value<string>, lights: Fusion.Value<{ string }> }
 
@@ -28,7 +29,6 @@ local SPRING_DAMPING = 0.75
 return function(scope: types.Scope, props: props)
 	local currentTheme = RedonUI.theme.theme:now()
 	local lightGroupsLoadMenu: Instance? = nil
-	local holdingShift = false
 
 	local lightGroups = scope:Computed(function(use)
 		local currentConfiguration = use(ConfigurationEditor.current)
@@ -66,22 +66,6 @@ return function(scope: types.Scope, props: props)
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		CanvasSize = UDim2.new(),
 
-		[Fusion.OnEvent "InputBegan"] = function(input)
-			if input.UserInputType == Enum.UserInputType.Keyboard then
-				if input.KeyCode == Enum.KeyCode.LeftShift then
-					holdingShift = true
-				end
-			end
-		end :: unknown,
-
-		[Fusion.OnEvent "InputEnded"] = function(input)
-			if input.UserInputType == Enum.UserInputType.Keyboard then
-				if input.KeyCode == Enum.KeyCode.LeftShift then
-					holdingShift = false
-				end
-			end
-		end :: unknown,
-
 		[Fusion.Children] = Fusion.Child {
 			scope:New("UIListLayout") {
 				SortOrder = Enum.SortOrder.LayoutOrder,
@@ -92,47 +76,6 @@ return function(scope: types.Scope, props: props)
 				local isOpen = scope:Value(false)
 				local draftName: Fusion.Value<string> = scope:Value(scope.peek(value.name))
 				local size = scope:Value(Vector2.one)
-				local lastLight = 0
-
-				local function lightClicked(lightKey: number, lightName: string)
-					local currentLightParts = scope.peek(props.lightParts)
-					local currentLights = scope.peek(value.lights)
-					local lightIndex = table.find(currentLights, lightName)
-					if lightIndex ~= nil then
-						table.remove(currentLights, lightIndex)
-					else
-						table.insert(currentLights, lightName)
-					end
-
-					if holdingShift == true then
-						local adding = false
-						if lightIndex == nil then
-							adding = true
-						end
-
-						for i, v in currentLightParts do
-							if
-								(lightKey < lastLight and i > lightKey and i <= lastLight)
-								or (lightKey > lastLight and i < lightKey and i >= lastLight)
-							then
-								if adding == true then
-									if table.find(currentLights, v) == nil then
-										table.insert(currentLights, v)
-									end
-								else
-									local index = table.find(currentLights, v)
-									if index ~= nil then
-										table.remove(currentLights, index)
-									end
-								end
-							end
-						end
-					end
-
-					lastLight = lightKey
-					ConfigurationEditor.setLightGroupLights(key, currentLights)
-				end
-
 				local isTrashHovered = scope:Value(false)
 				return key,
 					scope:base {
@@ -311,83 +254,14 @@ return function(scope: types.Scope, props: props)
 								end),
 								[Fusion.Out "AbsoluteSize"] = size :: unknown,
 
-								[Fusion.Children] = Fusion.Child {
-									scope:New("UIGridLayout") {
-										CellSize = scope:Computed(function(use)
-											local currentSize = use(size)
-											return UDim2.fromOffset(0.0824175824 * currentSize.X, 0.2 * currentSize.Y)
-										end),
-										SortOrder = Enum.SortOrder.LayoutOrder,
-										HorizontalAlignment = Enum.HorizontalAlignment.Left,
-										VerticalAlignment = Enum.VerticalAlignment.Top,
-										FillDirection = Enum.FillDirection.Horizontal,
-										CellPadding = scope:Computed(function(use)
-											local currentSize = use(size)
-											return UDim2.fromOffset(
-												0.0082417582 * currentSize.X,
-												0.0666666667 * currentSize.Y
-											)
-										end),
-									},
-
-									scope:New("UIPadding") {
-										PaddingLeft = UDim.new(0.0082417582, 0),
-										PaddingTop = UDim.new(0, 5),
-										PaddingBottom = UDim.new(0, 5),
-									},
-
-									scope:ForPairs(
-										props.lightParts,
-										function(_, scope: typeof(scope), lightKey, lightName)
-											return lightKey,
-												scope:textButton {
-													BackgroundColor3 = currentTheme.colors.crust,
-													Border = 1,
-													CornerRadius = UDim.new(0.2222222222, 0),
-													Text = lightName,
-													TextScaled = true,
-													MaxTextSize = 20,
-													FontWeight = Enum.FontWeight.Regular,
-													TextXAlignment = Enum.TextXAlignment.Left,
-													Reactive = true,
-													LayoutOrder = lightKey,
-
-													[Fusion.OnEvent "Activated"] = function()
-														lightClicked(lightKey, lightName)
-													end :: unknown,
-
-													[Fusion.Children] = {
-														scope:checkBox {
-															Size = UDim2.fromScale(0.2, 0.6666666667),
-															AnchorPoint = Vector2.new(1, 0.5),
-															Position = UDim2.fromScale(0.9333333333, 0.5),
-															BackgroundColor3 = currentTheme.colors.crust,
-															CornerRadius = scope:Computed(function(use)
-																return UDim.new(
-																	0,
-																	0.0091463415 * use(props.actualTableSize).Y
-																)
-															end),
-															Border = 1,
-															BorderColor3 = currentTheme.colors.white,
-															SelectedColor3 = currentTheme.colors.blue,
-															SelectedCheckColor3 = currentTheme.colors.crust,
-															Enabled = scope:Computed(function(use)
-																local currentLights = use(value.lights)
-																return table.find(currentLights, lightName) ~= nil
-															end),
-
-															[Fusion.OnEvent "Activated"] = function()
-																lightClicked(lightKey, lightName)
-															end,
-															-- TriggerHover = isHovered,
-															-- TriggerPush = isPushed,
-														},
-													},
-												}
-										end
-									),
-								},
+								[Fusion.Children] = lightSelector(scope, {
+									Names = props.lightParts,
+									Selected = value.lights,
+									Size = size,
+									OnChange = function(lights)
+										ConfigurationEditor.setLightGroupLights(key, lights)
+									end,
+								}),
 							},
 						},
 					}

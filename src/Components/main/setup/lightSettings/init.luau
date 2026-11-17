@@ -5,7 +5,8 @@ local Fusion = require("../../../../Packages/fusion")
 local RedonUI = require("../../../../Packages/redon-ui")
 local types = require("../../../types")
 local ChassisHandler = require("../../../lib/ChassisHandler")
-local log = require("../../../log")
+local VehicleHandler = require("../../../lib/VehicleHandler")
+local ConfigurationEditor = require("../../../lib/ConfigurationEditor")
 
 local mainSettings = require("@self/mainSettings")
 local colors = require("@self/colors")
@@ -17,6 +18,8 @@ local components = {
 }
 
 type props = {
+	EditorMetadata: Fusion.Value<ChassisHandler.EditorMetadata?>,
+	OnManageLights: () -> (),
 	Mode: Fusion.Value<types.mode>,
 	CurrentPanel: Fusion.Value<types.mainPanels>,
 	CurrentPage: Fusion.Value<types.pages?>,
@@ -36,32 +39,27 @@ return function(baseScope: types.Scope, props: props): Fusion.Child
 	local firstScope = scope:innerScope()
 
 	local currentContent: Fusion.Value<"settings" | "colors" | "light groups"> = scope:Value("settings" :: any)
-	local currentConfiguration = nil
 	local lightParts: Fusion.Value<{ string }> = scope:Value({})
-
-	scope:Observer(props.CurrentVehicle):onBind(function()
-		local currentVehicle = scope.peek(props.CurrentVehicle)
-		if typeof(currentVehicle) == "Instance" then
-			currentConfiguration = ChassisHandler:getConfiguration(currentVehicle)
-			if currentConfiguration ~= nil then
-				lightParts:set(ChassisHandler.getLights(currentConfiguration, currentVehicle))
-			end
+	local function refreshLights()
+		local vehicle = scope.peek(props.CurrentVehicle)
+		local configuration = if scope.peek(ConfigurationEditor.current)
+			then ConfigurationEditor.toConfiguration()
+			else nil
+		if typeof(vehicle) == "Instance" and configuration then
+			lightParts:set(ChassisHandler.getLights(configuration, vehicle, scope.peek(props.EditorMetadata)))
+		else
+			lightParts:set({})
 		end
-	end)
-
+	end
+	scope:Observer(props.CurrentVehicle):onChange(refreshLights)
+	scope:Observer(props.EditorMetadata):onChange(refreshLights)
+	scope:Observer(ConfigurationEditor.current):onChange(refreshLights)
 	scope:Observer(props.CurrentPage):onChange(function()
-		if scope.peek(props.CurrentPage) ~= "Light Settings" then
-			return
-		end
-		log.debug("Recomputing light parts")
-		local currentVehicle = scope.peek(props.CurrentVehicle)
-		if currentVehicle ~= nil and typeof(currentVehicle) == "Instance" then
-			currentConfiguration = ChassisHandler:getConfiguration(currentVehicle)
-			if currentConfiguration ~= nil then
-				lightParts:set(ChassisHandler.getLights(currentConfiguration, currentVehicle))
-			end
+		if scope.peek(props.CurrentPage) == "Light Settings" then
+			refreshLights()
 		end
 	end)
+	refreshLights()
 
 	local actualTableSize = scope:Value(Vector2.one)
 	local topbarSize = scope:Value(Vector2.one)
@@ -258,6 +256,24 @@ return function(baseScope: types.Scope, props: props): Fusion.Child
 								},
 							},
 						},
+					},
+
+					scope:textButton {
+						Size = UDim2.fromScale(0.15, 0.05),
+						Position = UDim2.fromScale(0.9917582418, 0.0145251397),
+						AnchorPoint = Vector2.new(1, 0),
+						Text = "Manage Lights",
+						TextScaled = true,
+						MaxTextSize = 20,
+						BackgroundColor3 = currentTheme.colors.crust,
+						Border = 1,
+						CornerRadius = UDim.new(0, 5),
+						Reactive = true,
+						Visible = scope:Computed(function(use)
+							local vehicle = use(props.CurrentVehicle)
+							return typeof(vehicle) == "Instance" and not VehicleHandler:isVehicleCustomizable(vehicle)
+						end),
+						[Fusion.OnEvent "Activated"] = props.OnManageLights,
 					},
 
 					scope:mainSettings {

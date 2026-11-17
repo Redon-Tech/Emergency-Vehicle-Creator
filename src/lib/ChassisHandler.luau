@@ -7,6 +7,8 @@ local VehicleHandler = require("./VehicleHandler")
 local ChangeHistoryService = game:GetService("ChangeHistoryService")
 local ConfigurationCodec = require("./ConfigurationCodec")
 local SimilarityChecker = require("./SimilarityChecker")
+local typed = require("../../Packages/typed")
+local LightDiscovery = require("./LightDiscovery")
 local handler = script.Parent.Parent.handler
 local exportHeader =
 	"-- Redon Tech Emergency Vehicle Creator, MIT License\n\n--DO NOT MODIFY BELOW\n--SUPPORT WILL BE VOIDED IF MODIFIED\n\n"
@@ -18,6 +20,17 @@ local function encodeConfiguration(data: any): string
 end
 
 local latestVersion = ConfigurationUpdater.version
+
+export type EditorMetadata = {
+	version: number,
+	initialReviewComplete: boolean,
+	lights: { [string]: boolean },
+}
+local editorMetadataSchema = typed.table({
+	version = typed.literal(1),
+	initialReviewComplete = typed.boolean(),
+	lights = typed.iterable(typed.string(), typed.boolean()),
+})
 
 type ChassisHandler = {
 	cache: {
@@ -33,7 +46,13 @@ type ChassisHandler = {
 	installPlugin: (self: ChassisHandler, model: Model) -> boolean,
 	getConfiguration: (self: ChassisHandler, model: Model) -> ConfigurationTypes.chassisConfiguration?,
 	saveConfiguration: (self: ChassisHandler, model: Model, data: ConfigurationTypes.chassisConfiguration) -> boolean,
-	getLights: (currentConfiguration: ConfigurationTypes.chassisConfiguration, model: Instance) -> { string },
+	getLights: (
+		currentConfiguration: ConfigurationTypes.chassisConfiguration,
+		model: Instance,
+		metadata: EditorMetadata?
+	) -> { string },
+	getEditorMetadata: (self: ChassisHandler, model: Model) -> (EditorMetadata?, string?),
+	saveEditorMetadata: (self: ChassisHandler, model: Model, data: EditorMetadata) -> (boolean, string?),
 	getSirens: (model: Instance) -> { string },
 	getBeepSounds: (model: Instance) -> { string },
 	defaults: ConfigurationTypes.chassisConfiguration,
@@ -121,11 +140,7 @@ local ChassisHandler = {
 table.freeze(ChassisHandler.defaults)
 
 --- Checks if the Emergency Vehicle Handler plugin is installed on the given model.
-function ChassisHandler.hasPluginInstalled(self: ChassisHandler, model: Model): (boolean, LocalScript?)
-	if self.cache[model] then
-		return true
-	end
-
+function ChassisHandler.hasPluginInstalled(_: ChassisHandler, model: Model): (boolean, LocalScript?)
 	local vehicleType = VehicleHandler:isValidVehicle(model)
 	if vehicleType == false then
 		return false
@@ -617,35 +632,72 @@ function ChassisHandler.saveConfiguration(self: ChassisHandler, model: Model, da
 	return true
 end
 
---TODO: Create some algorithm to detect possible lights that already havent been used.
+function ChassisHandler.getEditorMetadata(self: ChassisHandler, model: Model): (EditorMetadata?, string?)
+	local _, Plugin = self:hasPluginInstalled(model)
+	if not Plugin then
+		return nil, "EVH is not installed"
+	end
+	local module = Plugin:FindFirstChild("editorMetadata")
+	if not module then
+		return { version = 1, initialReviewComplete = false, lights = {} }, nil
+	end
+	if not module:IsA("ModuleScript") then
+		return nil, "Invalid EVH editor metadata module"
+	end
+	local data, problem = ConfigurationCodec.decode(module.Source)
+	if not data then
+		return nil, problem
+	end
+	local parsed = editorMetadataSchema.parse(data)
+	if not parsed.ok then
+		return nil, typed.formatIssues(parsed.issues)
+	end
+	return parsed.value :: EditorMetadata, nil
+end
+
+function ChassisHandler.saveEditorMetadata(self: ChassisHandler, model: Model, data: EditorMetadata): (boolean, string?)
+	local _, Plugin = self:hasPluginInstalled(model)
+	if not Plugin then
+		return false, "EVH is not installed"
+	end
+	local parsed = editorMetadataSchema.parse(data)
+	if not parsed.ok then
+		return false, typed.formatIssues(parsed.issues)
+	end
+	local source, problem = ConfigurationCodec.encode(parsed.value, true)
+	if not source then
+		return false, problem
+	end
+	local existing = Plugin:FindFirstChild("editorMetadata")
+	if existing and not existing:IsA("ModuleScript") then
+		return false, "Invalid EVH editor metadata module"
+	end
+	local module = if existing and existing:IsA("ModuleScript") then existing else Instance.new("ModuleScript")
+	module.Name = "editorMetadata"
+	module.Source = source
+	module.Parent = Plugin
+	ChangeHistoryService:SetWaypoint("Saved editor metadata")
+	return true, nil
+end
+
 --- Retrieves the list of possible lights from the current configuration.
 --- This includes lights from the configuration, light groups, and any other light names referenced.
-function ChassisHandler.getLights(currentConfiguration: types.chassisConfiguration, model: Instance): { string }
+function ChassisHandler.getLights(
+	currentConfiguration: types.chassisConfiguration,
+	model: Instance,
+	metadata: EditorMetadata?
+): { string }
 	local possibleLights = {}
-	for _, functions in currentConfiguration.functions do
-		for _, pattern in functions.patterns do
-			for _, flasher in pattern.flashers do
-				for _, columns in flasher.columns do
-					if table.find(possibleLights, columns.lightName) == nil then
-						table.insert(possibleLights, columns.lightName)
-					end
-				end
-			end
-
-			for _, fader in pattern.faders do
-				if table.find(possibleLights, fader.lightName) == nil then
-					table.insert(possibleLights, fader.lightName)
-				end
-			end
-
-			for _, rotator in pattern.rotators do
-				if table.find(possibleLights, rotator.lightName) == nil then
-					table.insert(possibleLights, rotator.lightName)
-				end
+	for name in LightDiscovery.configuredNames(currentConfiguration) do
+		table.insert(possibleLights, name)
+	end
+	if metadata then
+		for name, accepted in metadata.lights do
+			if accepted and not table.find(possibleLights, name) then
+				table.insert(possibleLights, name)
 			end
 		end
 	end
-
 	if VehicleHandler:isValidVehicle(model) then
 		if VehicleHandler:isVehicleCustomizable(model) then
 			local outfittingFolder = VehicleHandler:getOutfitting(model)
@@ -668,7 +720,7 @@ function ChassisHandler.getLights(currentConfiguration: types.chassisConfigurati
 		end
 	end
 
-	table.sort(possibleLights)
+	LightDiscovery.sort(possibleLights)
 	return possibleLights
 end
 
