@@ -26,7 +26,7 @@ type props = {
 	CurrentPattern: Fusion.Value<types.selectedPattern?>,
 }
 
-type FlasherSection = Editor.FlasherSectionState & { currentRow: Fusion.Value<number> }
+type FlasherSection = Editor.FlasherSectionState & { currentRow: Fusion.Value<number>, currentPlay: number }
 
 --[[
 	Flashers
@@ -54,6 +54,13 @@ return function(baseScope: types.Scope, props: props): Fusion.Child
 	end)
 	local currentColor = scope:Value(1)
 	local drawing = scope:Value(0) -- -1 = remove, 0 = none, 1 = add
+	local selectingRange = scope:Value(false)
+	local rangeEnabled = scope:Computed(function(use): boolean
+		return use(props.Enabled) == true
+			and use(props.Mode) == "main"
+			and use(props.CurrentPanel) == "ELS Setup"
+			and use(props.CurrentPage) == "Flashers"
+	end)
 	local playing = scope:Value(false)
 	local function temporarlyPause()
 		local wasPlaying = scope.peek(playing)
@@ -87,9 +94,18 @@ return function(baseScope: types.Scope, props: props): Fusion.Child
 				waitTime = section.waitTime,
 				rowCount = section.rowCount,
 				columns = section.columns,
+				subPatterns = section.subPatterns,
 				currentRow = previewScope:Value(1),
+				currentPlay = 1,
 			} :: FlasherSection
 	end)
+	local function onSubPatternsEdited()
+		playing:set(false)
+		for _, section in scope.peek(sections) do
+			section.currentPlay = 1
+			section.currentRow:set(1)
+		end
+	end
 	scope:Observer(pattern):onChange(function()
 		playing:set(false)
 	end)
@@ -181,6 +197,17 @@ return function(baseScope: types.Scope, props: props): Fusion.Child
 								for _, sectionId in pairs(threads[waitTime].sections) do
 									local section = currentSections[sectionId]
 									local nextRow = scope.peek(section.currentRow) + 1
+									for _, range in scope.peek(section.subPatterns) do
+										if nextRow == range.endRow + 1 then
+											if section.currentPlay < range.playCount then
+												section.currentPlay += 1
+												nextRow = range.startRow
+											else
+												section.currentPlay = 1
+											end
+											break
+										end
+									end
 									if nextRow > scope.peek(section.rowCount) then
 										nextRow = 1
 									end
@@ -268,6 +295,9 @@ return function(baseScope: types.Scope, props: props): Fusion.Child
 		BackgroundTransparency = 1,
 
 		[Fusion.OnEvent "InputBegan"] = function(input: InputObject)
+			if scope.peek(selectingRange) then
+				return
+			end
 			if input.UserInputType == Enum.UserInputType.MouseButton1 then
 				drawing:set(1)
 			elseif input.UserInputType == Enum.UserInputType.MouseButton2 then
@@ -489,6 +519,9 @@ return function(baseScope: types.Scope, props: props): Fusion.Child
 								currentColor = currentColor,
 								playing = playing,
 								drawing = drawing,
+								selectingRange = selectingRange,
+								rangeEnabled = rangeEnabled,
+								onSubPatternsEdited = onSubPatternsEdited,
 								size = size,
 								temporarlyPause = temporarlyPause,
 								locked = locked,

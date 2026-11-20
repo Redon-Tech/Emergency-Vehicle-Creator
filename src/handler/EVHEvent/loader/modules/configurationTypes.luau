@@ -41,7 +41,14 @@ export type flasherColumn = {
 	rows: { elsColor },
 }
 
+export type subPattern = {
+	startRow: number,
+	endRow: number,
+	playCount: number,
+}
+
 export type flasherSection = {
+	subPatterns: { subPattern }?,
 	waitTime: number,
 	rowCount: number,
 	columns: { [number]: flasherColumn },

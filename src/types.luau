@@ -38,6 +38,7 @@ export type chassisConfiguration = ConfigurationTypes.chassisConfiguration
 export type elsColor = ConfigurationTypes.elsColor
 export type flasherColumn = ConfigurationTypes.flasherColumn
 export type flasherSection = ConfigurationTypes.flasherSection
+export type subPattern = ConfigurationTypes.subPattern
 export type faderData = ConfigurationTypes.faderData
 export type faderSection = ConfigurationTypes.faderSection
 export type rotatorData = ConfigurationTypes.rotatorData

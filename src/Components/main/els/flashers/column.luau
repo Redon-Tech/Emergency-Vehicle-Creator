@@ -21,6 +21,7 @@ return function(
 		currentlyHovering: Fusion.Value<number>,
 		columnPositions: Fusion.Value<{ [number]: { scope: any, value: Fusion.Value<Vector2> } }>,
 		drawing: Fusion.Value<number>,
+		selectingRange: Fusion.Value<boolean>,
 		size: Fusion.Value<Vector2>,
 		CurrentPattern: Fusion.Value<types.selectedPattern?>,
 		locked: Fusion.Value<boolean>,
@@ -61,7 +62,7 @@ return function(
 
 			scope:ForPairs(props.columnData.rows, function(use, scope: typeof(scope), rowKey: number, rowColor: number)
 				local function update()
-					if scope.peek(props.drawing) == 0 then
+					if scope.peek(props.selectingRange) or scope.peek(props.drawing) == 0 then
 						return
 					end
 					local isLocked = scope.peek(props.locked)

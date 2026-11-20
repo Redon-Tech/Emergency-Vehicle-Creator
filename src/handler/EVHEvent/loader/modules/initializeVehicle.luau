@@ -43,6 +43,42 @@ return function(vehicle: Instance): types.vehicle?
 		for _, pattern in currentFunction.patterns do
 			pattern.patternTime = 0
 			for _, flasher in pattern.flashers do
+				if flasher.subPatterns ~= nil and #flasher.subPatterns > 0 then
+					table.sort(flasher.subPatterns, function(a, b)
+						return a.startRow < b.startRow
+					end)
+
+					local rowOrder = {}
+					local row = 1
+					for _, range in flasher.subPatterns do
+						while row < range.startRow do
+							table.insert(rowOrder, row)
+							row += 1
+						end
+						for _ = 1, range.playCount do
+							for repeatedRow = range.startRow, range.endRow do
+								table.insert(rowOrder, repeatedRow)
+							end
+						end
+						row = range.endRow + 1
+					end
+
+					while row <= flasher.rowCount do
+						table.insert(rowOrder, row)
+						row += 1
+					end
+
+					for _, column in flasher.columns do
+						local rows = table.create(#rowOrder)
+						for index, sourceRow in rowOrder do
+							rows[index] = column.rows[sourceRow]
+						end
+						column.rows = rows
+					end
+					flasher.rowCount = #rowOrder
+					flasher.subPatterns = nil
+				end
+
 				for _, columns in flasher.columns do
 					if lights[columns.lightName] == nil then
 						lights[columns.lightName] = {

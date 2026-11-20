@@ -12,9 +12,11 @@ local log = require("../../../../log")
 
 local columnHeader = require("./columnHeader")
 local column = require("./column")
+local subPatterns = require("./subPatterns")
 local components = {
 	columnHeader = columnHeader,
 	column = column,
+	subPatterns = subPatterns,
 }
 
 local SPRING_SPEED = 25
@@ -32,6 +34,9 @@ return function(
 		currentColor: Fusion.Value<number>,
 		playing: Fusion.Value<boolean>,
 		drawing: Fusion.Value<number>,
+		selectingRange: Fusion.Value<boolean>,
+		rangeEnabled: Fusion.UsedAs<boolean>,
+		onSubPatternsEdited: () -> (),
 		size: Fusion.Value<Vector2>,
 		temporarlyPause: () -> () -> (),
 		locked: Fusion.Value<boolean>,
@@ -58,6 +63,9 @@ return function(
 		local contentSize = scope:Value(Vector2.one)
 		local canvasSize = scope:Value(Vector2.one)
 		local canvasPosition = scope:Value(Vector2.zero)
+		local viewportPosition = scope:Value(Vector2.zero)
+		local viewportSize = scope:Value(Vector2.one)
+		scope:Observer(value.subPatterns):onChange(props.onSubPatternsEdited)
 		local currentlyHovering = scope:Value(1)
 		local positionsScope = scope:innerScope()
 		local columnPositions: Fusion.Value<{ [number]: { scope: typeof(positionsScope), value: Fusion.Value<Vector2> } }> =
@@ -319,7 +327,7 @@ return function(
 						end),
 						AnchorPoint = Vector2.new(0.5, 0),
 						Position = scope:Computed(function(use)
-							return UDim2.new(0.5, (0.0093582888 * use(props.size).X), 0.1428571429, 0)
+							return UDim2.new(0.5, 0.0093582888 * use(props.size).X, 0.1428571429, 0)
 						end),
 						BackgroundColor3 = currentTheme.colors.base,
 						CornerRadius = UDim.new(1, 0),
@@ -468,6 +476,8 @@ return function(
 						AutomaticCanvasSize = Enum.AutomaticSize.Y,
 						[Fusion.Out "CanvasPosition"] = canvasPosition :: unknown,
 						[Fusion.Out "AbsoluteCanvasSize"] = canvasSize :: unknown,
+						[Fusion.Out "AbsolutePosition"] = viewportPosition :: unknown,
+						[Fusion.Out "AbsoluteSize"] = viewportSize :: unknown,
 						ZIndex = 2,
 
 						[Fusion.Children] = Fusion.Child {
@@ -481,42 +491,16 @@ return function(
 								[Fusion.Out "AbsoluteContentSize"] = contentSize :: unknown,
 							},
 
-							scope:base {
-								Size = scope:Computed(function(use)
-									return UDim2.new(0, 0.0187165775 * use(props.size).X, 1, 0)
-								end),
-								BackgroundTransparency = 1,
-								LayoutOrder = 0,
-
-								[Fusion.Children] = Fusion.Child {
-									scope:New("UIListLayout") {
-										Padding = UDim.new(0.0114285714, 0),
-										SortOrder = Enum.SortOrder.LayoutOrder,
-									},
-
-									scope:Computed(function(use)
-										local children = {}
-
-										for i = 1, use(value.rowCount) do
-											table.insert(
-												children,
-												scope:textLabel {
-													Size = UDim2.fromScale(1, 0.0447761194),
-													BackgroundTransparency = 1,
-													Text = tostring(i),
-													TextColor3 = currentTheme.colors.subtext0,
-													TextScaled = true,
-													MaxTextSize = 17,
-													TextXAlignment = Enum.TextXAlignment.Right,
-													FontWeight = Enum.FontWeight.Regular,
-													LayoutOrder = i,
-												}
-											)
-										end
-
-										return children
-									end),
-								},
+							scope:subPatterns {
+								section = value,
+								sectionIndex = key,
+								selected = selected,
+								size = props.size,
+								viewportPosition = viewportPosition,
+								viewportSize = viewportSize,
+								selectingRange = props.selectingRange,
+								drawing = props.drawing,
+								Enabled = props.rangeEnabled,
 							},
 
 							scope:ForPairs(
@@ -530,6 +514,7 @@ return function(
 											currentlyHovering = currentlyHovering,
 											columnPositions = columnPositions,
 											drawing = props.drawing,
+											selectingRange = props.selectingRange,
 											size = props.size,
 											CurrentPattern = props.CurrentPattern,
 

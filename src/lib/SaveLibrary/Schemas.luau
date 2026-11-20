@@ -72,12 +72,31 @@ local rotatorData = union({
 	Wait = typed.table({ type = literals({ "Wait" }), time = nonnegative }, { strict = true }),
 })
 local flasherColumn = typed.table({ lightName = text, rows = denseArray(integer) }, { strict = true })
+local subPattern = typed.table({
+	startRow = integer,
+	endRow = integer,
+	playCount = integer,
+}, { strict = true })
 local flasherFields = typed.table({
 	waitTime = nonnegative,
 	rowCount = integer,
 	columns = denseArray(flasherColumn),
+	subPatterns = typed.optional(denseArray(subPattern)),
 }, { strict = true })
 local flasherSection = typed.refine(flasherFields)(function(value, result)
+	local ranges: { { startRow: number, endRow: number, playCount: number } } = value.subPatterns or {}
+	for index, range in ranges do
+		if range.startRow > range.endRow or range.endRow > value.rowCount then
+			return result.err("Sub-pattern boundaries must be within the section")
+		end
+		for previousIndex = 1, index - 1 do
+			local previous = ranges[previousIndex]
+			if range.startRow <= previous.endRow and range.endRow >= previous.startRow then
+				return result.err("Sub-patterns must not overlap")
+			end
+		end
+	end
+
 	for _, column in value.columns do
 		if #column.rows ~= value.rowCount then
 			return result.err("Column row count must match its section")

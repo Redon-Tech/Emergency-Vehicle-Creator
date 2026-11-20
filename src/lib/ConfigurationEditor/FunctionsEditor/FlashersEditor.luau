@@ -10,6 +10,7 @@ export type FlasherColumnState = {
 }
 
 export type FlasherSectionState = {
+	subPatterns: Fusion.Value<{ types.subPattern }>,
 	waitTime: Fusion.Value<number>,
 	rowCount: Fusion.Value<number>,
 	columns: Fusion.Value<{ FlasherColumnState }>,
@@ -27,6 +28,11 @@ local function flasherColumnToState(scope: types.Scope, column: types.flasherCol
 end
 
 local function flasherSectionToState(scope: types.Scope, section: types.flasherSection): FlasherSectionState
+	local subPatterns: { types.subPattern } = section.subPatterns or {}
+	table.sort(subPatterns, function(a, b)
+		return a.startRow < b.startRow
+	end)
+
 	local columns = {}
 	for _, column in ipairs(section.columns) do
 		table.insert(columns, flasherColumnToState(scope, column))
@@ -34,6 +40,7 @@ local function flasherSectionToState(scope: types.Scope, section: types.flasherS
 
 	return {
 		waitTime = scope:Value(section.waitTime),
+		subPatterns = scope:Value(subPatterns),
 		rowCount = scope:Value(section.rowCount),
 		columns = scope:Value(columns),
 	}
@@ -51,6 +58,7 @@ end
 function FlashersEditor.fromState(scope: types.Scope, flashersState: FlashersState): { types.flasherSection }
 	local flashers: { types.flasherSection } = {}
 	for _, flasherSectionState in ipairs(scope.peek(flashersState)) do
+		local subPatterns = scope.peek(flasherSectionState.subPatterns)
 		local columns: { types.flasherColumn } = {}
 		for _, columnState in ipairs(scope.peek(flasherSectionState.columns)) do
 			table.insert(columns, {
@@ -60,6 +68,7 @@ function FlashersEditor.fromState(scope: types.Scope, flashersState: FlashersSta
 		end
 		table.insert(flashers, {
 			waitTime = scope.peek(flasherSectionState.waitTime),
+			subPatterns = if #subPatterns > 0 then subPatterns else nil,
 			rowCount = scope.peek(flasherSectionState.rowCount),
 			columns = columns,
 		})
@@ -113,6 +122,66 @@ function FlashersEditor.createActions(
 		return sectionState
 	end
 
+	function actions.setFlasherSubPattern(
+		functionId: number,
+		patternIndex: number,
+		sectionIndex: number,
+		range: types.subPattern,
+		rangeIndex: number?
+	)
+		local scope = getContext(functionId, patternIndex)
+		local section = getFlasherSectionState(functionId, patternIndex, sectionIndex)
+		local ranges = scope.peek(section.subPatterns)
+		if rangeIndex ~= nil and ranges[rangeIndex] == nil then
+			return
+		end
+		if
+			range.startRow % 1 ~= 0
+			or range.endRow % 1 ~= 0
+			or range.playCount % 1 ~= 0
+			or range.startRow < 1
+			or range.endRow < range.startRow
+			or range.endRow > scope.peek(section.rowCount)
+			or range.playCount < 1
+			or range.playCount >= math.huge
+		then
+			log.warn("Invalid flasher sub-pattern")
+			return
+		end
+
+		for index, existing in ranges do
+			if index ~= rangeIndex and range.startRow <= existing.endRow and range.endRow >= existing.startRow then
+				log.warn("Flasher sub-patterns cannot overlap")
+				return
+			end
+		end
+
+		ranges[rangeIndex or (#ranges + 1)] = range
+		table.sort(ranges, function(a, b)
+			return a.startRow < b.startRow
+		end)
+		section.subPatterns:set(ranges)
+		UIState.unsavedChanges:set(true)
+	end
+
+	function actions.removeFlasherSubPattern(
+		functionId: number,
+		patternIndex: number,
+		sectionIndex: number,
+		rangeIndex: number
+	)
+		local scope = getContext(functionId, patternIndex)
+		local section = getFlasherSectionState(functionId, patternIndex, sectionIndex)
+		local ranges = scope.peek(section.subPatterns)
+		if ranges[rangeIndex] == nil then
+			return
+		end
+
+		table.remove(ranges, rangeIndex)
+		section.subPatterns:set(ranges)
+		UIState.unsavedChanges:set(true)
+	end
+
 	function actions.updateFlasherSectionWaitTime(
 		functionId: number,
 		patternIndex: number,
@@ -164,6 +233,24 @@ function FlashersEditor.createActions(
 			end
 		end
 
+		local ranges = scope.peek(sectionState.subPatterns)
+		local rangesChanged = false
+		for index = #ranges, 1, -1 do
+			local range = ranges[index]
+			rangesChanged = rangesChanged or rowIndex <= range.endRow
+			if rowIndex < range.startRow then
+				range.startRow -= 1
+				range.endRow -= 1
+			elseif rowIndex <= range.endRow then
+				range.endRow -= 1
+			end
+			if range.startRow > range.endRow then
+				table.remove(ranges, index)
+			end
+		end
+		if rangesChanged then
+			sectionState.subPatterns:set(ranges)
+		end
 		sectionState.rowCount:set(currentRowCount - 1)
 		UIState.unsavedChanges:set(true)
 		for _, column in ipairs(columns) do
