@@ -73,11 +73,16 @@ local ChassisHandler = {
 						keybinds = { Enum.KeyCode.J, Enum.KeyCode.DPadLeft },
 					},
 				},
-				patterns = { {
-					flashers = {},
-					faders = {},
-					rotators = {},
-				} },
+				patterns = {
+					{
+						flashers = {},
+						faders = {},
+						rotators = {},
+						patternSettings = {
+							flashersStop = false,
+						},
+					},
+				},
 			},
 		},
 		sirens = {},
@@ -349,6 +354,9 @@ function ChassisHandler.installPlugin(self: ChassisHandler, model: Model): boole
 											flashers = {},
 											faders = {},
 											rotators = {},
+											patternSettings = {
+												flashersStop = false,
+											},
 										}
 										for _, moduleScript in patternFolder:GetChildren() do
 											if moduleScript:IsA("ModuleScript") then

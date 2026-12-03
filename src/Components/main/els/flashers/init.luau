@@ -14,7 +14,7 @@ local log = require("../../../log")
 local SettingsHandler = require("../../../lib/SettingsHandler")
 
 local sectionsComponent = require("@self/sections")
-local patternSettingsPopup = require("./patternSettingsPopup")
+local patternSettingsPopup = require("@self/patternSettingsPopup")
 local components = {
 	patternSettingsPopup = patternSettingsPopup,
 	sectionsComponent = sectionsComponent,
@@ -183,6 +183,15 @@ return function(baseScope: types.Scope, props: props): Fusion.Child
 			task.cancel(thread.activeThread)
 			threads[i] = nil
 		end
+		local currentSections = scope.peek(sections)
+		local currentPattern = scope.peek(pattern)
+		local patternSettings = if currentPattern then scope.peek(currentPattern.patternSettings) else nil
+		local flashersStop = if patternSettings then patternSettings.flashersStop else false
+		if flashersStop then
+			for _, section in currentSections do
+				section.currentRow:set(1)
+			end
+		end
 	end
 	table.insert(scope, stopPlayback)
 
@@ -194,6 +203,9 @@ return function(baseScope: types.Scope, props: props): Fusion.Child
 		stopPlayback()
 		local isPlaying = scope.peek(playing)
 		local currentSections = scope.peek(sections)
+		local currentPattern = scope.peek(pattern)
+		local patternSettings = if currentPattern then scope.peek(currentPattern.patternSettings) else nil
+		local flashersStop = if patternSettings then patternSettings.flashersStop else false
 		if isPlaying == true then
 			log.debug("Playing")
 			for sectionId, section in currentSections do
@@ -217,7 +229,7 @@ return function(baseScope: types.Scope, props: props): Fusion.Child
 										end
 									end
 									if nextRow > scope.peek(section.rowCount) then
-										nextRow = 1
+										nextRow = if flashersStop then scope.peek(section.rowCount) else 1
 									end
 									section.currentRow:set(nextRow)
 								end

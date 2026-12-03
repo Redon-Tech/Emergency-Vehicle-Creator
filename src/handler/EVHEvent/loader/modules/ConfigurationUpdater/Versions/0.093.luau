@@ -17,6 +17,16 @@ function V0_093.update(data: any)
 			killKeybind = Enum.KeyCode.None,
 		}
 	end
+
+	for _, func in pairs(data.functions) do
+		for _, pattern in pairs(func.patterns) do
+			if pattern.patternSettings == nil then
+				pattern.patternSettings = {
+					flashersStop = false,
+				}
+			end
+		end
+	end
 end
 
 return V0_093

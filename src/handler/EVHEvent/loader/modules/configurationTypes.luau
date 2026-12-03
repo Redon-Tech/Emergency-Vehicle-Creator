@@ -108,10 +108,15 @@ export type rotatorSection = {
 	data: { rotatorData },
 }
 
+export type patternSettings = {
+	flashersStop: boolean,
+}
+
 export type patternData<Flasher, Fader, Rotator> = {
 	flashers: { Flasher },
 	faders: { Fader },
 	rotators: { Rotator },
+	patternSettings: patternSettings,
 	lightFlashSettings: lightFlashSettings?,
 }
 

@@ -21,6 +21,9 @@ return {
 				faders = {},
 				flashers = {},
 				rotators = {},
+				patternSettings = {
+					flashersStop = false,
+				},
 			},
 		},
 		name = "Stages",
@@ -33,6 +36,9 @@ return {
 				faders = {},
 				flashers = {},
 				rotators = {},
+				patternSettings = {
+					flashersStop = false,
+				},
 			},
 		},
 		activations = {

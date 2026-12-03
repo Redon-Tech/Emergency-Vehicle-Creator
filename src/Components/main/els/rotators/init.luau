@@ -14,9 +14,9 @@ local log = require("../../../log")
 local RunService = game:GetService("RunService")
 
 local rotator = require("@self/rotator")
-local patternSettingsPopup = require("./patternSettingsPopup")
+local flashSettingsPopup = require("./flashSettingsPopup")
 local components = {
-	patternSettingsPopup = patternSettingsPopup,
+	flashSettingsPopup = flashSettingsPopup,
 	rotator = rotator,
 }
 
@@ -419,7 +419,7 @@ return function(baseScope: types.Scope, props: props): Fusion.Child
 								[Fusion.OnEvent "Activated"] = function()
 									popup:customPopup(
 										scope,
-										scope:patternSettingsPopup {
+										scope:flashSettingsPopup {
 											CurrentPattern = props.CurrentPattern,
 											CurrentVehicle = props.CurrentVehicle,
 											EditorMetadata = props.EditorMetadata,

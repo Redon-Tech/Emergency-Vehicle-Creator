@@ -19,6 +19,9 @@ function flashers.processPattern(pattern: types.pattern)
 		local nextRow = if flasherSection.waitTime <= 0
 			then ((flasherSection.currentRow or 0) % flasherSection.rowCount) + 1
 			else math.floor(((pattern.patternTime / flasherSection.waitTime) % flasherSection.rowCount) + 1)
+		if (flasherSection.currentRow or 0) >= flasherSection.rowCount and pattern.patternSettings.flashersStop then
+			continue
+		end
 		if nextRow ~= flasherSection.currentRow then
 			for _, column in pairs(flasherSection.columns) do
 				flashers.flash(pattern.vehicle, pattern.functionId, column.lightName, column.rows[nextRow])

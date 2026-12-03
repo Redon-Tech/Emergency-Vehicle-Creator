@@ -49,6 +49,7 @@ export type faderData = ConfigurationTypes.faderData
 export type faderSection = ConfigurationTypes.faderSection
 export type rotatorData = ConfigurationTypes.rotatorData
 export type rotatorSection = ConfigurationTypes.rotatorSection
+export type patternSettings = ConfigurationTypes.patternSettings
 export type pattern = ConfigurationTypes.pattern
 export type StandardActivationModes = ConfigurationTypes.StandardActivationModes
 export type OverrideActivationModes = ConfigurationTypes.OverrideActivationModes
