@@ -11,6 +11,7 @@ type SettingsHandler = {
 		theme: Fusion.Value<types.theme>,
 		fakeBloom: Fusion.Value<boolean>,
 		colorKeybinds: Fusion.Value<types.keybinds>,
+		alwaysShowLegacyFaders: Fusion.Value<boolean>,
 		debugMode: Fusion.Value<boolean>,
 		saveBackupMode: Fusion.Value<types.saveBackupMode>,
 	},
@@ -38,6 +39,12 @@ local SettingsHandler = {
 			key = "colorKeybinds",
 		},
 		{
+			title = "Always Show Legacy Faders",
+			description = "Show the Faders tab even when the selected pattern has no faders",
+			type = "boolean",
+			key = "alwaysShowLegacyFaders",
+		},
+		{
 			title = "Debug Mode",
 			description = "If you are encountering an issue with the plugin, use this to help us solve your problem!",
 			type = "boolean",
@@ -50,6 +57,7 @@ local defaultValues = {
 	theme = "Auto",
 	fakeBloom = true,
 	colorKeybinds = "Q-Y",
+	alwaysShowLegacyFaders = false,
 	debugMode = false,
 	saveBackupMode = "Encrypted",
 }
@@ -63,7 +71,14 @@ end
 function SettingsHandler:setup(scope: types.Scope)
 	self.scope = scope
 
-	local valuesToLoad = { "theme", "fakeBloom", "colorKeybinds", "debugMode", "saveBackupMode" }
+	local valuesToLoad = {
+		"theme",
+		"fakeBloom",
+		"colorKeybinds",
+		"alwaysShowLegacyFaders",
+		"debugMode",
+		"saveBackupMode",
+	}
 
 	self.values = {} :: any
 	for _, key in pairs(valuesToLoad) do

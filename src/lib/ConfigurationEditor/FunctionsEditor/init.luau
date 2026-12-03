@@ -43,6 +43,7 @@ export type PatternState = {
 	flashers: FlashersEditor.FlashersState,
 	faders: FadersEditor.FadersState,
 	rotators: RotatorsEditor.RotatorsState,
+	lightFlashSettings: Fusion.Value<types.lightFlashSettings?>,
 }
 
 export type FunctionState = {
@@ -55,6 +56,25 @@ export type FunctionState = {
 export type FunctionsState = Fusion.Value<{ FunctionState }>
 
 local FunctionsEditor = {}
+
+function FunctionsEditor.withLightFlashSetting(
+	previousSettings: types.lightFlashSettings?,
+	lightName: string?,
+	setting: types.lightFlashSetting?
+): types.lightFlashSettings?
+	local settings: types.lightFlashSettings = {
+		default = if previousSettings then previousSettings.default else nil,
+		lights = if previousSettings then table.clone(previousSettings.lights) else {},
+	}
+
+	if lightName then
+		settings.lights[lightName] = setting
+	else
+		settings.default = setting
+	end
+
+	return if settings.default or next(settings.lights) then settings else nil
+end
 
 local function activationTypeToState(scope: types.Scope, activation: types.activation): ActivationState
 	if activation.type == "Standard" then
@@ -97,6 +117,7 @@ local function patternToState(scope: types.Scope, pattern: types.pattern): Patte
 		flashers = FlashersEditor.toState(scope, pattern.flashers),
 		faders = FadersEditor.toState(scope, pattern.faders),
 		rotators = RotatorsEditor.toState(scope, pattern.rotators),
+		lightFlashSettings = scope:Value(pattern.lightFlashSettings),
 	}
 end
 
@@ -105,6 +126,7 @@ local function patternFromState(scope: types.Scope, pattern: PatternState): type
 		flashers = FlashersEditor.fromState(scope, pattern.flashers),
 		faders = FadersEditor.fromState(scope, pattern.faders),
 		rotators = RotatorsEditor.fromState(scope, pattern.rotators),
+		lightFlashSettings = scope.peek(pattern.lightFlashSettings),
 	}
 end
 
@@ -563,6 +585,22 @@ function FunctionsEditor.createActions(getContext: () -> (types.Scope, Functions
 		assert(patterns[index] ~= nil, `No pattern found at index {index}`)
 		patterns[index] = patternToState(scope, pattern)
 		funcState.patterns:set(patterns)
+		UIState.unsavedChanges:set(true)
+	end
+
+	function actions.setPatternLightFlashSetting(
+		functionId: number,
+		patternIndex: number,
+		lightName: string?,
+		setting: types.lightFlashSetting?
+	)
+		local scope = getContext()
+		local functionState = getFunction(functionId)
+		local patternState = scope.peek(functionState.patterns)[patternIndex]
+		assert(patternState ~= nil, `No pattern found at index {patternIndex}`)
+
+		local previousSettings = scope.peek(patternState.lightFlashSettings)
+		patternState.lightFlashSettings:set(FunctionsEditor.withLightFlashSetting(previousSettings, lightName, setting))
 		UIState.unsavedChanges:set(true)
 	end
 

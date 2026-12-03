@@ -10,6 +10,18 @@ export type color = {
 
 export type lightGroup = { name: string, lights: { string } }
 
+export type lightFlashSetting = {
+	fadeIn: number,
+	fadeOut: number,
+	onOutput: number,
+	offOutput: number,
+}
+
+export type lightFlashSettings = {
+	default: lightFlashSetting?,
+	lights: { [string]: lightFlashSetting? },
+}
+
 export type handlerConfiguration = {
 	version: number,
 	colors: { color },
@@ -21,6 +33,7 @@ export type handlerConfiguration = {
 		partTransparency: number,
 	},
 	lightGroups: { lightGroup },
+	lightFlashSettings: lightFlashSettings?,
 	beepSound: string,
 	sirensConfig: {
 		killOnExit: boolean,
@@ -99,6 +112,7 @@ export type patternData<Flasher, Fader, Rotator> = {
 	flashers: { Flasher },
 	faders: { Fader },
 	rotators: { Rotator },
+	lightFlashSettings: lightFlashSettings?,
 }
 
 export type pattern = patternData<flasherSection, faderSection, rotatorSection>

@@ -16,7 +16,7 @@ type LightGroup = { name: Fusion.Value<string>, lights: Fusion.Value<{ string }>
 type props = {
 	firstScope: types.Scope,
 	actualTableSize: Fusion.Value<Vector2>,
-	currentContent: Fusion.Value<"settings" | "colors" | "light groups">,
+	currentContent: Fusion.Value<types.lightSettingsPages>,
 	lightParts: Fusion.Value<{ string }>,
 }
 
@@ -51,6 +51,8 @@ return function(scope: types.Scope, props: props)
 				local activeContent = use(props.currentContent)
 				if activeContent == "light groups" then
 					return UDim2.fromScale(0.5, 1)
+				elseif activeContent == "flash settings" then
+					return UDim2.fromScale(-1, 1)
 				else
 					return UDim2.fromScale(1.5, 1)
 				end

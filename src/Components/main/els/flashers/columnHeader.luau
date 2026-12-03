@@ -8,6 +8,7 @@ local Editor = require("../../../../lib/ConfigurationEditor/FunctionsEditor/Flas
 local types = require("../../../../types")
 local assets = require("../../../../assets")
 local SettingsHandler = require("../../../../lib/SettingsHandler")
+local lightFlashPreview = require("../lightFlashPreview")
 
 type FlasherSection = Editor.FlasherSectionState & { currentRow: Fusion.Value<number> }
 
@@ -25,6 +26,7 @@ return function(
 		columnPositions: Fusion.Value<{ [number]: { scope: any, value: Fusion.Value<Vector2> } }>,
 		colors: Fusion.UsedAs<{ types.color }>,
 		playing: Fusion.Value<boolean>,
+		patternSettings: Fusion.UsedAs<types.lightFlashSettings?>,
 		size: Fusion.Value<Vector2>,
 		position: Fusion.Value<Vector2>,
 		section: FlasherSection,
@@ -40,12 +42,17 @@ return function(
 	if currentColumnPositions[props.columnKey] == nil then
 		return {}
 	end
-	local color = scope:Computed(function(use)
-		if use(props.playing) == false then
-			return currentTheme.colors.base
-		end
+
+	local colorCommand = scope:Computed(function(use): number
 		local currentRow = use(props.section.currentRow)
-		local colorData = use(props.colors)[use(props.columnData.rows)[currentRow]]
+		return use(props.columnData.rows)[currentRow] or 0
+	end)
+	local previewColorId, output =
+		lightFlashPreview(scope, props.playing, props.columnData.lightName, colorCommand, props.patternSettings)
+	local color = scope:Computed(function(use)
+		local colorId = use(previewColorId)
+		local colorData = if colorId then use(props.colors)[colorId] else nil
+
 		return if colorData == nil
 			then currentTheme.colors.base
 			else if scope.bloomColors[colorData.name] ~= nil
@@ -73,14 +80,19 @@ return function(
 	local descendants, children = {}, {}
 	if props.use(SettingsHandler.values.fakeBloom) then
 		local visible = scope:Computed(function(use)
-			return use(color) ~= currentTheme.colors.base
+			return use(output) > 0 and use(color) ~= currentTheme.colors.base
 		end)
+		local transparency = scope:Computed(function(use)
+			return 1 - use(output)
+		end)
+
 		baseProps.BackgroundColor3 = currentTheme.colors.base :: Fusion.UsedAs<Color3>
 
 		children = {
 			scope:base {
 				Size = UDim2.fromScale(1, 1),
 				BackgroundColor3 = Color3.new(1, 1, 1),
+				BackgroundTransparency = transparency,
 				CornerRadius = UDim.new(0.1666666667, 0),
 				ZIndex = 2,
 				Visible = visible,
@@ -94,6 +106,7 @@ return function(
 				BackgroundTransparency = 1,
 				Image = assets.images.elsCreator.bloom,
 				ImageColor3 = color,
+				ImageTransparency = transparency,
 				ScaleType = Enum.ScaleType.Slice,
 				Size = scope:Computed(function(use)
 					return UDim2.new(0, (0.0401069519 * use(props.size).X) + 25, 1, 25)
@@ -120,7 +133,9 @@ return function(
 				BackgroundTransparency = 1,
 				Image = assets.images.elsCreator.bloom,
 				ImageColor3 = color,
-				ImageTransparency = 0.2,
+				ImageTransparency = scope:Computed(function(use)
+					return 1 - 0.8 * use(output)
+				end),
 				ScaleType = Enum.ScaleType.Slice,
 				Size = scope:Computed(function(use)
 					return UDim2.new(0, (0.0401069519 * use(props.size).X) + 150, 1, 150)
@@ -147,7 +162,9 @@ return function(
 				BackgroundTransparency = 1,
 				Image = assets.images.elsCreator.bloom,
 				ImageColor3 = color,
-				ImageTransparency = 0.5,
+				ImageTransparency = scope:Computed(function(use)
+					return 1 - 0.5 * use(output)
+				end),
 				ScaleType = Enum.ScaleType.Slice,
 				Size = scope:Computed(function(use)
 					return UDim2.new(0, (0.0401069519 * use(props.size).X) + 200, 1, 200)
@@ -168,7 +185,9 @@ return function(
 			},
 		}
 	else
-		baseProps.BackgroundColor3 = color
+		baseProps.BackgroundColor3 = scope:Computed(function(use)
+			return currentTheme.colors.base:Lerp(use(color), use(output))
+		end)
 	end
 	local currentName = scope:Value(scope.peek(props.columnData.lightName))
 	table.insert(

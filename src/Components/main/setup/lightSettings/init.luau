@@ -11,10 +11,19 @@ local ConfigurationEditor = require("../../../lib/ConfigurationEditor")
 local mainSettings = require("@self/mainSettings")
 local colors = require("@self/colors")
 local lightGroups = require("@self/lightGroups")
+local flashSettings = require("@self/flashSettings")
 local components = {
 	mainSettings = mainSettings,
 	colors = colors,
 	lightGroups = lightGroups,
+	flashSettings = flashSettings,
+}
+
+local tabs: { { label: string, page: types.lightSettingsPages } } = {
+	{ label = "Settings", page = "settings" },
+	{ label = "Colors", page = "colors" },
+	{ label = "Light Groups", page = "light groups" },
+	{ label = "Flash Settings", page = "flash settings" },
 }
 
 type props = {
@@ -38,15 +47,16 @@ return function(baseScope: types.Scope, props: props): Fusion.Child
 	local currentTheme = RedonUI.theme.theme:now()
 	local firstScope = scope:innerScope()
 
-	local currentContent: Fusion.Value<"settings" | "colors" | "light groups"> = scope:Value("settings" :: any)
+	local currentContent = scope:Value<<types.lightSettingsPages>>("settings")
 	local lightParts: Fusion.Value<{ string }> = scope:Value({})
 	local function refreshLights()
 		local vehicle = scope.peek(props.CurrentVehicle)
 		local configuration = if scope.peek(ConfigurationEditor.current)
 			then ConfigurationEditor.toConfiguration()
 			else nil
-		if typeof(vehicle) == "Instance" and configuration then
-			lightParts:set(ChassisHandler.getLights(configuration, vehicle, scope.peek(props.EditorMetadata)))
+		if configuration then
+			local model: Instance? = if typeof(vehicle) == "Instance" then vehicle else nil
+			lightParts:set(ChassisHandler.getLights(configuration, model, scope.peek(props.EditorMetadata)))
 		else
 			lightParts:set({})
 		end
@@ -167,92 +177,90 @@ return function(baseScope: types.Scope, props: props): Fusion.Child
 										end),
 									},
 
-									scope:ForPairs(
-										{ "Settings", "Colors", "Light Groups" },
-										function(_, scope: typeof(scope), key, value)
-											local desiredButtonPosition = scope:Value(UDim2.fromOffset(0, 0))
-											local animatedButtonPosition = scope:Spring(desiredButtonPosition, 30, 1)
-											local isHovered = scope:Value(false)
-											local loweredValue = value:lower()
-											local data = {
-												position = scope:Value(Vector2.one),
-												size = scope:Value(Vector2.one),
-											}
-											return key,
-												scope:base {
-													Size = UDim2.new(0, 0, 1, -2),
-													AutomaticSize = Enum.AutomaticSize.X,
-													LayoutOrder = key,
-													BackgroundTransparency = 1,
-													[Fusion.Out "AbsolutePosition"] = data.position :: unknown,
-													[Fusion.Out "AbsoluteSize"] = data.size,
-													MaxSize = Vector2.new(185, 100),
+									scope:ForPairs(tabs, function(_, scope: typeof(scope), key, value)
+										local desiredButtonPosition = scope:Value(UDim2.fromOffset(0, 0))
+										local animatedButtonPosition = scope:Spring(desiredButtonPosition, 30, 1)
+										local isHovered = scope:Value(false)
+										local page = value.page
+										local data = {
+											position = scope:Value(Vector2.one),
+											size = scope:Value(Vector2.one),
+										}
 
-													[Fusion.OnChange "AbsoluteSize"] = function(size)
-														if scope.peek(currentContent) == loweredValue then
-															buttonData.size:set(size)
-														end
-													end,
+										return key,
+											scope:base {
+												Size = UDim2.new(0, 0, 1, -2),
+												AutomaticSize = Enum.AutomaticSize.X,
+												LayoutOrder = key,
+												BackgroundTransparency = 1,
+												[Fusion.Out "AbsolutePosition"] = data.position :: unknown,
+												[Fusion.Out "AbsoluteSize"] = data.size,
+												MaxSize = Vector2.new(185, 100),
 
-													[Fusion.OnChange "AbsolutePosition"] = function(position)
-														if scope.peek(currentContent) == loweredValue then
-															buttonData.position:set(position)
-														end
-													end,
+												[Fusion.OnChange "AbsoluteSize"] = function(size)
+													if scope.peek(currentContent) == page then
+														buttonData.size:set(size)
+													end
+												end,
 
-													[Fusion.Children] = {
-														scope:textLabel {
-															Size = UDim2.fromScale(0, 1),
-															ClassName = "TextButton",
-															Position = animatedButtonPosition,
-															Text = value,
-															TextScaled = true,
-															AutomaticSize = Enum.AutomaticSize.X,
-															TextColor3 = scope:Computed(function(use)
-																return if use(currentContent) == loweredValue
-																	then currentTheme.colors.blue
-																	else currentTheme.colors.text
-															end),
-															FontFace = scope:Computed(function(use)
-																return if use(currentContent) == loweredValue
-																	then currentTheme.font[Enum.FontWeight.Bold]
-																	else currentTheme.font[Enum.FontWeight.Medium]
-															end),
-															BackgroundTransparency = 1,
-															MaxTextSize = 25,
+												[Fusion.OnChange "AbsolutePosition"] = function(position)
+													if scope.peek(currentContent) == page then
+														buttonData.position:set(position)
+													end
+												end,
 
-															[Fusion.OnEvent "MouseEnter"] = function()
+												[Fusion.Children] = {
+													scope:textLabel {
+														Size = UDim2.fromScale(0, 1),
+														ClassName = "TextButton",
+														Position = animatedButtonPosition,
+														Text = value.label,
+														TextScaled = true,
+														AutomaticSize = Enum.AutomaticSize.X,
+														TextColor3 = scope:Computed(function(use)
+															return if use(currentContent) == page
+																then currentTheme.colors.blue
+																else currentTheme.colors.text
+														end),
+														FontFace = scope:Computed(function(use)
+															return if use(currentContent) == page
+																then currentTheme.font[Enum.FontWeight.Bold]
+																else currentTheme.font[Enum.FontWeight.Medium]
+														end),
+														BackgroundTransparency = 1,
+														MaxTextSize = 25,
+
+														[Fusion.OnEvent "MouseEnter"] = function()
+															desiredButtonPosition:set(UDim2.fromOffset(0, -3))
+															isHovered:set(true)
+														end,
+
+														[Fusion.OnEvent "MouseLeave"] = function()
+															desiredButtonPosition:set(UDim2.fromOffset(0, 0))
+															isHovered:set(false)
+														end,
+
+														[Fusion.OnEvent "MouseButton1Down"] = function()
+															desiredButtonPosition:set(UDim2.fromOffset(0, 3))
+														end,
+
+														[Fusion.OnEvent "MouseButton1Up"] = function()
+															if scope.peek(isHovered) == true then
 																desiredButtonPosition:set(UDim2.fromOffset(0, -3))
-																isHovered:set(true)
-															end,
-
-															[Fusion.OnEvent "MouseLeave"] = function()
+															else
 																desiredButtonPosition:set(UDim2.fromOffset(0, 0))
-																isHovered:set(false)
-															end,
+															end
+														end,
 
-															[Fusion.OnEvent "MouseButton1Down"] = function()
-																desiredButtonPosition:set(UDim2.fromOffset(0, 3))
-															end,
-
-															[Fusion.OnEvent "MouseButton1Up"] = function()
-																if scope.peek(isHovered) == true then
-																	desiredButtonPosition:set(UDim2.fromOffset(0, -3))
-																else
-																	desiredButtonPosition:set(UDim2.fromOffset(0, 0))
-																end
-															end,
-
-															[Fusion.OnEvent "Activated"] = function()
-																currentContent:set(loweredValue :: any)
-																buttonData.position:set(scope.peek(data.position))
-																buttonData.size:set(scope.peek(data.size))
-															end,
-														},
+														[Fusion.OnEvent "Activated"] = function()
+															currentContent:set(page)
+															buttonData.position:set(scope.peek(data.position))
+															buttonData.size:set(scope.peek(data.size))
+														end,
 													},
-												}
-										end
-									),
+												},
+											}
+									end),
 								},
 							},
 						},
@@ -288,6 +296,11 @@ return function(baseScope: types.Scope, props: props): Fusion.Child
 					scope:lightGroups {
 						firstScope = firstScope,
 						actualTableSize = actualTableSize,
+						currentContent = currentContent,
+						lightParts = lightParts,
+					},
+
+					scope:flashSettings {
 						currentContent = currentContent,
 						lightParts = lightParts,
 					},

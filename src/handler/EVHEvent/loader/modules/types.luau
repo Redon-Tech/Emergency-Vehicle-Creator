@@ -5,23 +5,26 @@ local ConfigurationTypes = require("./configurationTypes")
 export type vehicle = {
 	configuration: chassisConfiguration,
 	lights: lights,
+	activePatterns: { [number]: pattern? },
 	lightConnectedGroups: { [string]: { string } }, -- light: { group }
 	connections: { RBXScriptConnection },
 	uuid: string,
 }
 
-export type lights = {
-	[string]: {
-		isLightGroup: boolean,
-		runningFunction: number?,
-		possibleFunctions: { number },
-		parts: { BasePart },
-		currentState: number,
-		returnToZero: boolean?,
-	},
+export type lightState = {
+	isLightGroup: boolean,
+	runningFunction: number?,
+	possibleFunctions: { number },
+	parts: { BasePart },
+	currentState: number,
+	returnToZero: boolean?,
 }
 
+export type lights = { [string]: lightState }
+
 export type color = ConfigurationTypes.color
+export type lightFlashSetting = ConfigurationTypes.lightFlashSetting
+export type lightFlashSettings = ConfigurationTypes.lightFlashSettings
 export type configuration = ConfigurationTypes.handlerConfiguration
 
 -- The handler initializes ELS separately from siren playback.
@@ -38,10 +41,7 @@ export type faderData =
 	| (ConfigurationTypes.waitFaderData & FaderTiming)
 export type faderSection = ConfigurationTypes.faderSectionData<faderData> & {
 	currentTween: number?,
-	currentPercentage: number?,
 	currentValue: number?,
-	previousGoal: number?,
-	returnStartValue: number?,
 	totalTime: number,
 }
 export type rotatorSection = ConfigurationTypes.rotatorSection & {

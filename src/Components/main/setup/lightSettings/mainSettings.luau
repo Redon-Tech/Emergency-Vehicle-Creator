@@ -42,7 +42,7 @@ local mainSettings: {
 
 type props = {
 	actualTableSize: Fusion.Value<Vector2>,
-	currentContent: Fusion.Value<"settings" | "colors" | "light groups">,
+	currentContent: Fusion.Value<types.lightSettingsPages>,
 }
 
 local SPRING_SPEED = 20

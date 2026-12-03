@@ -324,6 +324,7 @@ return function(baseScope: types.Scope, props: props): Fusion.Child
 					}),
 
 					flashers(scope, {
+						EditorMetadata = editorMetadata,
 						CurrentPanel = currentPanel,
 						CurrentPage = currentPage,
 						Mode = props.Mode,
@@ -342,6 +343,7 @@ return function(baseScope: types.Scope, props: props): Fusion.Child
 					}),
 
 					rotators(scope, {
+						EditorMetadata = editorMetadata,
 						CurrentPanel = currentPanel,
 						CurrentPage = currentPage,
 						Mode = props.Mode,

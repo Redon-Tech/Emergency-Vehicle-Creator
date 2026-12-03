@@ -11,6 +11,13 @@ local FadersEditor = require("@self/FunctionsEditor/FadersEditor")
 local RotatorsEditor = require("@self/FunctionsEditor/RotatorsEditor")
 local FlashersEditor = require("@self/FunctionsEditor/FlashersEditor")
 
+local DEFAULT_LIGHT_FLASH_SETTING = table.freeze({
+	fadeIn = 0,
+	fadeOut = 0,
+	onOutput = 100,
+	offOutput = 0,
+})
+
 type ConfigurationState = {
 	handlerConfiguration: HandlerConfigurationEditor.HandlerConfigurationState,
 	functions: FunctionsEditor.FunctionsState,
@@ -83,6 +90,28 @@ function ConfigurationEditor.toConfiguration(): types.chassisConfiguration?
 		functions = FunctionsEditor.fromState(scope, current.functions),
 		sirens = SirensEditor.toConfiguration(scope, current.sirens),
 	}
+end
+
+function ConfigurationEditor.resolveLightFlashSetting(
+	globalSettings: types.lightFlashSettings?,
+	patternSettings: types.lightFlashSettings?,
+	lightName: string?
+): types.lightFlashSetting
+	if patternSettings then
+		local setting = (if lightName then patternSettings.lights[lightName] else nil) or patternSettings.default
+		if setting then
+			return setting
+		end
+	end
+
+	if globalSettings then
+		local setting = (if lightName then globalSettings.lights[lightName] else nil) or globalSettings.default
+		if setting then
+			return setting
+		end
+	end
+
+	return DEFAULT_LIGHT_FLASH_SETTING
 end
 
 function ConfigurationEditor.unload()

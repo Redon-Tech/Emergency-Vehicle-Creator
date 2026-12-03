@@ -16,6 +16,7 @@ export type menuPanels = "Home" | "Vehicle" | "Settings" | "Help" | "Credits" | 
 
 export type mainPanels = "Vehicle Setup" | "ELS Setup"
 export type vehicleSetupPages = "Functions" | "Sirens" | "Light Settings"
+export type lightSettingsPages = "settings" | "colors" | "light groups" | "flash settings"
 export type elsSetupPages = "Flashers" | "Faders" | "Rotators"
 export type pages = vehicleSetupPages | elsSetupPages
 
@@ -33,6 +34,8 @@ export type saveBackupMode = "Encrypted" | "Unencrypted" | "None"
 
 export type color = ConfigurationTypes.color
 export type lightGroup = ConfigurationTypes.lightGroup
+export type lightFlashSetting = ConfigurationTypes.lightFlashSetting
+export type lightFlashSettings = ConfigurationTypes.lightFlashSettings
 export type handlerConfiguration = ConfigurationTypes.handlerConfiguration
 export type chassisConfiguration = ConfigurationTypes.chassisConfiguration
 export type elsColor = ConfigurationTypes.elsColor

@@ -8,6 +8,7 @@ local types = require("../../types")
 local popup = require("../popup")
 local ChassisHandler = require("../../lib/ChassisHandler")
 local ConfigurationEditor = require("../../lib/ConfigurationEditor")
+local SettingsHandler = require("../../lib/SettingsHandler")
 local VehicleHandler = require("../../lib/VehicleHandler")
 local savePopup = require("./savePopup")
 local SaveLibrary = require("../../lib/SaveLibrary")
@@ -51,6 +52,22 @@ return function(scope: types.Scope, props: props): Fusion.Child
 		value.position = scope:Value(Vector2.new(0, 0))
 		value.size = scope:Value(Vector2.new(0, 0))
 	end
+
+	local showFaders = scope:Computed(function(use): boolean
+		if use(SettingsHandler.values.alwaysShowLegacyFaders) then
+			return true
+		end
+
+		local selected = use(props.CurrentPattern)
+		local configuration = use(ConfigurationEditor.current)
+		if not selected or not configuration then
+			return false
+		end
+
+		local currentFunction = use(configuration.functions)[selected.functionId]
+		local pattern = if currentFunction then use(currentFunction.patterns)[selected.patternId] else nil
+		return pattern ~= nil and #use(pattern.faders) > 0
+	end)
 
 	local patternSavePopup = savePopup(scope, {
 		Title = "Pattern",
@@ -335,6 +352,7 @@ return function(scope: types.Scope, props: props): Fusion.Child
 								MaxSize = Vector2.new(185, 36),
 								Visible = scope:Computed(function(use)
 									return use(props.CurrentPanel) == value.panel
+										and (key ~= "Faders" or use(showFaders))
 								end),
 
 								[Fusion.Children] = {

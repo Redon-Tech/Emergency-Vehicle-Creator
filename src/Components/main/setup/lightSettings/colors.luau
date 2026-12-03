@@ -12,7 +12,7 @@ local createChildren = require("../createChildren")
 local controls = require("../controls")
 
 type props = {
-	currentContent: Fusion.Value<"settings" | "colors" | "light groups">,
+	currentContent: Fusion.Value<types.lightSettingsPages>,
 }
 
 local SPRING_SPEED = 20

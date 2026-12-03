@@ -106,10 +106,23 @@ local flasherSection = typed.refine(flasherFields)(function(value, result)
 end)
 local faderSection = typed.table({ lightName = text, data = denseArray(faderData) }, { strict = true })
 local rotatorSection = typed.table({ lightName = text, data = denseArray(rotatorData) }, { strict = true })
-local pattern = typed.table(
-	{ flashers = denseArray(flasherSection), faders = denseArray(faderSection), rotators = denseArray(rotatorSection) },
-	{ strict = true }
-)
+local outputPercentage = typed.number({ min = 0, max = 100 })
+local lightFlashSetting = typed.table({
+	fadeIn = nonnegative,
+	fadeOut = nonnegative,
+	onOutput = outputPercentage,
+	offOutput = outputPercentage,
+}, { strict = true })
+local lightFlashSettings = typed.optional(typed.table({
+	default = typed.optional(lightFlashSetting),
+	lights = typed.iterable(text, lightFlashSetting),
+}, { strict = true }))
+local pattern = typed.table({
+	flashers = denseArray(flasherSection),
+	faders = denseArray(faderSection),
+	rotators = denseArray(rotatorSection),
+	lightFlashSettings = lightFlashSettings,
+}, { strict = true })
 local activation = union({
 	Standard = typed.table({
 		type = literals({ "Standard" }),
@@ -173,6 +186,7 @@ local handlerConfiguration = typed.table({
 	version = finite,
 	colors = denseArray(color),
 	lightGroups = denseArray(lightGroup),
+	lightFlashSettings = lightFlashSettings,
 	beepSound = text,
 	sirensConfig = typed.table({
 		killOnExit = boolean,

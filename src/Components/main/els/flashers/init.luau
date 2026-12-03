@@ -4,6 +4,7 @@
 local Fusion = require("../../../../Packages/fusion")
 local RedonUI = require("../../../../Packages/redon-ui")
 local types = require("../../../types")
+local ChassisHandler = require("../../../lib/ChassisHandler")
 local popup = require("../../popup")
 local Editor = require("../../../lib/ConfigurationEditor/FunctionsEditor/FlashersEditor")
 local FunctionsEditor = require("../../../lib/ConfigurationEditor/FunctionsEditor")
@@ -13,11 +14,14 @@ local log = require("../../../log")
 local SettingsHandler = require("../../../lib/SettingsHandler")
 
 local sectionsComponent = require("@self/sections")
+local patternSettingsPopup = require("./patternSettingsPopup")
 local components = {
+	patternSettingsPopup = patternSettingsPopup,
 	sectionsComponent = sectionsComponent,
 }
 
 type props = {
+	EditorMetadata: Fusion.Value<ChassisHandler.EditorMetadata?>,
 	Enabled: Fusion.UsedAs<boolean>,
 	Mode: Fusion.Value<types.mode>,
 	CurrentPanel: Fusion.Value<types.mainPanels>,
@@ -87,6 +91,10 @@ return function(baseScope: types.Scope, props: props): Fusion.Child
 	local source = scope:Computed(function(use)
 		local current = use(pattern)
 		return if current == nil then {} else use(current.flashers)
+	end)
+	local patternSettings = scope:Computed(function(use)
+		local current = use(pattern)
+		return if current then use(current.lightFlashSettings) else nil
 	end)
 	local sections = scope:ForPairs(source, function(_, previewScope: types.Scope, index: number, section)
 		return index,
@@ -467,6 +475,33 @@ return function(baseScope: types.Scope, props: props): Fusion.Child
 									promptReset()
 								end,
 							},
+
+							scope:iconButton {
+								Name = "Pattern Settings",
+								Size = UDim2.fromScale(0.0260416667, 0.8333333333),
+								CornerRadius = UDim.new(0.2, 0),
+								Border = 2,
+								Reactive = true,
+								LayoutOrder = 103,
+								Image = assets.images.home.settings,
+								BackgroundColor3 = currentTheme.colors.mantle,
+								ImageColor3 = currentTheme.colors.text,
+								Visible = scope:Computed(function(use)
+									return use(pattern) ~= nil
+								end),
+								[Fusion.OnEvent "Activated"] = function()
+									popup:customPopup(
+										scope,
+										scope:patternSettingsPopup {
+											CurrentPattern = props.CurrentPattern,
+											CurrentVehicle = props.CurrentVehicle,
+											EditorMetadata = props.EditorMetadata,
+											Pattern = pattern,
+											StartInPatternMenu = true,
+										}
+									)
+								end,
+							},
 						},
 					},
 				},
@@ -516,6 +551,7 @@ return function(baseScope: types.Scope, props: props): Fusion.Child
 
 							scope:sectionsComponent {
 								colors = colors,
+								patternSettings = patternSettings,
 								currentColor = currentColor,
 								playing = playing,
 								drawing = drawing,

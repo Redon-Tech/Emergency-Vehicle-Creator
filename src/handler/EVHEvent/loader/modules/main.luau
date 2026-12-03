@@ -38,14 +38,14 @@ local function bindToRender()
 	RunService:BindToRenderStep(`EVHClient_{version}`, Enum.RenderPriority.Last.Value, function(deltaTime: number)
 		for _, pattern in runningPatterns do
 			pattern.patternTime += deltaTime
-			faders.processPattern(pattern)
+			faders.processPattern(pattern, vehicles[pattern.vehicle])
 			rotators.processPattern(pattern, deltaTime)
 			flashers.processPattern(pattern)
 		end
-		faders.processReturnToZero(deltaTime)
+		faders.advance(deltaTime)
 		rotators.processReturnToZero(deltaTime)
 
-		if #runningPatterns == 0 and #faders.returnToZero == 0 and #rotators.returnToZero == 0 then
+		if #runningPatterns == 0 and #rotators.returnToZero == 0 and not faders.hasActiveFades() then
 			RunService:UnbindFromRenderStep(`EVHClient_{version}`)
 			isBinded = false
 		end
@@ -55,7 +55,7 @@ end
 -- Light Handling
 
 --- Changes the color of a light and its associated parts.
-local function changeColor(vehicle: Instance, functionId: number, lightName: string, color: number)
+local function changeColor(vehicle: Instance, functionId: number?, lightName: string, color: number)
 	local vehicleData = vehicles[vehicle]
 	if vehicleData == nil then
 		return
@@ -140,7 +140,7 @@ local function setLight(vehicleData: types.vehicle, part: BasePart, state: boole
 	end
 end
 
-local function changeLight(vehicle: Instance, functionId: number, lightName: string, state: boolean)
+local function changeLight(vehicle: Instance, functionId: number?, lightName: string, state: boolean)
 	local vehicleData = vehicles[vehicle]
 	if vehicleData == nil then
 		return
@@ -158,14 +158,39 @@ local function changeLight(vehicle: Instance, functionId: number, lightName: str
 	end
 end
 
+local function getFlashSetting(settings: types.lightFlashSettings?, lightName: string): types.lightFlashSetting?
+	return if settings then settings.lights[lightName] or settings.default else nil
+end
+
 --- Changes the color of a light and its associated parts, and toggles the light on or off.
-local function flashLight(vehicle: Instance, functionId: number, lightName: string, color: number)
+local function flashLight(vehicle: Instance, functionId: number?, lightName: string, color: number)
 	local vehicleData = vehicles[vehicle]
 	if vehicleData == nil then
 		return
 	end
 	local lightData = vehicleData.lights[lightName]
 	if lightData.runningFunction ~= functionId then
+		return
+	end
+
+	local activePattern = if functionId ~= nil then vehicleData.activePatterns[functionId] else nil
+	local globalSettings = vehicleData.configuration.lightFlashSettings
+	local patternSettings = if activePattern then activePattern.lightFlashSettings else nil
+
+	if lightData.isLightGroup and (functionId == nil or globalSettings or patternSettings) then
+		for _, part in lightData.parts do
+			flashLight(vehicle, functionId, part.Name, color)
+		end
+
+		lightData.currentState = color
+		return
+	end
+
+	local setting = if functionId ~= nil
+		then getFlashSetting(patternSettings, lightName) or getFlashSetting(globalSettings, lightName)
+		else nil
+
+	if faders.flash(vehicle, lightData, lightName, functionId, color, setting) then
 		return
 	end
 
@@ -188,144 +213,164 @@ local function flashLight(vehicle: Instance, functionId: number, lightName: stri
 	end
 end
 
---- Sets the transparency of a light and its associated parts.
-local function setLightTransparency(
-	vehicle: Instance,
-	functionId: number,
-	lightName: string,
-	color: number,
-	transparency: number
+local function setPartFadeOutput(
+	vehicleData: types.vehicle,
+	part: BasePart,
+	colorName: string?,
+	output: number,
+	legacy: boolean,
+	resetLegacy: boolean?
 )
-	local vehicleData = vehicles[vehicle]
-	if vehicleData == nil then
-		return
+	local configuration = vehicleData.configuration.lightConfiguration
+	local transparency = 1 - output
+
+	if configuration.shouldChangeNeons then
+		part.Transparency = if legacy then transparency else 1 - (1 - configuration.partTransparency) * output
 	end
-	local lightData = vehicleData.lights[lightName]
-	local colorData = vehicleData.configuration.colors[color]
-	if colorData == nil then
-		return
-	end
-	if lightData.runningFunction ~= functionId then
+
+	local lightInstances = lights[part]
+	if not lightInstances then
 		return
 	end
 
-	if color ~= lightData.currentState then
+	local enabled = legacy or output > 0
+	local outputScale = if enabled then output else 1
+
+	if configuration.shouldChangeLights then
+		for _, light in lightInstances.lights do
+			light.Brightness = (light:GetAttribute("defaultBrightness") :: number) * outputScale
+			light.Enabled = enabled
+		end
+	end
+
+	if configuration.shouldChangeLightos then
+		for _, lighto in lightInstances.colorableLightos do
+			for _, image in lighto.images do
+				local defaultTransparency = image:GetAttribute("defaultImageTransparency") :: number
+				image.ImageTransparency = if legacy then transparency else 1 - (1 - defaultTransparency) * outputScale
+			end
+
+			lighto.lighto.Enabled = enabled
+		end
+
+		for lightoColorName, lightos in lightInstances.lightos do
+			local matchesColor = lightoColorName == colorName
+
+			for _, lighto in lightos do
+				if not legacy or matchesColor then
+					for _, image in lighto.images do
+						local defaultTransparency = image:GetAttribute("defaultImageTransparency") :: number
+						image.ImageTransparency = if legacy
+							then transparency
+							else 1 - (1 - defaultTransparency) * outputScale
+					end
+				end
+
+				lighto.lighto.Enabled = enabled and matchesColor
+			end
+		end
+	end
+
+	if configuration.shouldChangeParticleEmitters then
+		for _, emitter in lightInstances.particleEmitters do
+			if legacy or resetLegacy then
+				emitter.Transparency = NumberSequence.new(if legacy then transparency else 0)
+			else
+				local defaultTransparency = emitter:GetAttribute("defaultParticleTransparency") :: NumberSequence
+
+				if outputScale == 1 then
+					emitter.Transparency = defaultTransparency
+				else
+					local keypoints = {}
+
+					for index, point in defaultTransparency.Keypoints do
+						keypoints[index] = NumberSequenceKeypoint.new(
+							point.Time,
+							1 - (1 - point.Value) * outputScale,
+							point.Envelope * outputScale
+						)
+					end
+
+					emitter.Transparency = NumberSequence.new(keypoints)
+				end
+			end
+
+			emitter.Enabled = output > 0
+		end
+	end
+end
+
+local function setLightOutput(
+	vehicle: Instance,
+	functionId: number?,
+	lightName: string,
+	color: number,
+	output: number,
+	legacy: boolean
+)
+	local vehicleData = vehicles[vehicle]
+	if not vehicleData then
+		return
+	end
+
+	local lightData = vehicleData.lights[lightName]
+	local colorData = vehicleData.configuration.colors[color]
+	if lightData.runningFunction ~= functionId or (legacy and not colorData) then
+		return
+	end
+
+	if legacy and color ~= lightData.currentState then
 		changeColor(vehicle, functionId, lightName, color)
 	end
 
+	local colorName = if colorData then colorData.name else nil
 	for _, part in lightData.parts do
 		if part.Name ~= lightName then
-			if vehicleData.lights[part.Name].runningFunction ~= functionId then
+			local member = vehicleData.lights[part.Name]
+			if member.runningFunction ~= functionId then
 				continue
 			end
-			if vehicleData.lights[part.Name].currentState ~= color then
+
+			if legacy and member.currentState ~= color then
 				changeColor(vehicle, functionId, part.Name, color)
 			end
 		end
-		if vehicleData.configuration.lightConfiguration.shouldChangeNeons == true then
-			part.Transparency = transparency
-		end
-		local lightInstances = lights[part]
-		if lightInstances == nil then
-			continue
-		end
-		if vehicleData.configuration.lightConfiguration.shouldChangeLights == true then
-			for _, light in lightInstances.lights do
-				light.Enabled = true
-				light.Brightness = (light:GetAttribute("defaultBrightness") :: number) * (1 - transparency)
-			end
-		end
-		if vehicleData.configuration.lightConfiguration.shouldChangeLightos == true then
-			for _, lighto in lightInstances.colorableLightos do
-				lighto.lighto.Enabled = true
-				for _, image in lighto.images do
-					image.ImageTransparency = transparency
-				end
-			end
 
-			for colorName, nonColorableLightos in lightInstances.lightos do
-				if colorName == colorData.name then
-					for _, lighto in nonColorableLightos do
-						lighto.lighto.Enabled = true
-						for _, image in lighto.images do
-							image.ImageTransparency = transparency
-						end
-					end
-				else
-					for _, lighto in nonColorableLightos do
-						lighto.lighto.Enabled = false
-					end
-				end
-			end
-		end
-		if vehicleData.configuration.lightConfiguration.shouldChangeParticleEmitters == true then
-			for _, particleEmitter in lightInstances.particleEmitters do
-				particleEmitter.Enabled = transparency < 1
-				particleEmitter.Transparency = NumberSequence.new(transparency)
-			end
-		end
+		setPartFadeOutput(vehicleData, part, colorName, output, legacy)
 	end
 
-	lightData.currentState = color
+	if legacy then
+		lightData.currentState = color
+	end
 end
 
 --- Resets the transparency of a light and its associated parts to their default values.
 local function resetLightTransparency(vehicle: Instance, lightName: string)
 	local vehicleData = vehicles[vehicle]
-	if vehicleData == nil then
+	if not vehicleData then
 		return
 	end
+
 	local lightData = vehicleData.lights[lightName]
 	if lightData.returnToZero ~= true or lightData.runningFunction ~= nil then
 		return
 	end
 
 	for _, part in lightData.parts do
-		if part.Name ~= lightName then
-			if vehicleData.lights[part.Name].runningFunction ~= nil then
-				continue
-			end
-			local otherLightData = vehicleData.lights[part.Name]
-			changeLight(vehicle, otherLightData.runningFunction :: any, lightName, false)
-			otherLightData.currentState = 0
-		end
-		local lightInstances = lights[part]
-		if lightInstances == nil then
-			continue
-		end
-		if vehicleData.configuration.lightConfiguration.shouldChangeLights == true then
-			for _, light in lightInstances.lights do
-				light.Brightness = light:GetAttribute("defaultBrightness") :: number
-			end
-		end
-		if vehicleData.configuration.lightConfiguration.shouldChangeLightos == true then
-			for _, lighto in lightInstances.colorableLightos do
-				for _, image in lighto.images do
-					image.ImageTransparency = image:GetAttribute("defaultImageTransparency") :: number
-				end
-			end
-
-			for _, nonColorableLightos in lightInstances.lightos do
-				for _, lighto in nonColorableLightos do
-					for _, image in lighto.images do
-						image.ImageTransparency = image:GetAttribute("defaultImageTransparency") :: number
-					end
-				end
-			end
-		end
-		if vehicleData.configuration.lightConfiguration.shouldChangeParticleEmitters == true then
-			for _, particleEmitter in lightInstances.particleEmitters do
-				particleEmitter.Transparency = NumberSequence.new(0)
-			end
+		local member = vehicleData.lights[part.Name]
+		if member.runningFunction == nil then
+			setPartFadeOutput(vehicleData, part, nil, 0, false, true)
+			member.currentState = 0
 		end
 	end
-	changeLight(vehicle, lightData.runningFunction :: any, lightName, false)
+
 	lightData.currentState = 0
 end
 
 flashers.flash = flashLight
 rotators.flash = flashLight
-faders.setLightTransparency = setLightTransparency
+faders.changeColor = changeColor
+faders.setLightOutput = setLightOutput
 faders.resetLightTransparency = resetLightTransparency
 
 --- Sets the rotation of a light and its associated parts.
@@ -410,6 +455,7 @@ local function updateLightRunningFunction(vehicle: Instance, lightName: string, 
 				end
 			end
 			if highestFunction ~= nil then
+				faders.clear(lightData)
 				lightData.returnToZero = true
 				resetLightTransparency(vehicle, lightName)
 			end
@@ -430,7 +476,7 @@ local function updateLightRunningFunction(vehicle: Instance, lightName: string, 
 		end
 
 		if lightData.runningFunction == nil and #lightData.possibleFunctions == 0 then
-			flashLight(vehicle, nil :: any, lightName, 0)
+			flashLight(vehicle, nil, lightName, 0)
 			vehicleData.lights[lightName].returnToZero = true
 		end
 	elseif adding == true then
@@ -446,6 +492,7 @@ local function updateLightRunningFunction(vehicle: Instance, lightName: string, 
 			local runningWeight = runningFunction.weight
 
 			if currentWeight > runningWeight then
+				faders.clear(lightData)
 				table.insert(lightData.possibleFunctions, lightData.runningFunction)
 				lightData.runningFunction = functionId
 			else
@@ -467,6 +514,7 @@ local function vehicleFunctionUpdate(vehicle: Instance, functionName: string, fu
 		return
 	end
 	local currentFunction = vehicleData.configuration.functions[functionId]
+	vehicleData.activePatterns[functionId] = currentFunction.patterns[patternId]
 
 	for i, pattern: types.pattern in currentFunction.patterns do
 		if i == patternId then
@@ -486,7 +534,7 @@ local function vehicleFunctionUpdate(vehicle: Instance, functionName: string, fu
 
 		for _, fader in pattern.faders do
 			updateLightRunningFunction(vehicle, fader.lightName, functionId, false)
-			table.insert(faders.returnToZero, { vehicle = vehicle, section = fader })
+			faders.stopLegacy(vehicle, vehicleData.lights[fader.lightName], fader)
 		end
 
 		for _, rotator in pattern.rotators do
@@ -520,17 +568,7 @@ local function vehicleFunctionUpdate(vehicle: Instance, functionName: string, fu
 		end
 		pattern.patternTime = 0
 		for _, fader in pattern.faders do
-			for i = #faders.returnToZero, 1, -1 do
-				local pending = faders.returnToZero[i]
-				if pending.vehicle == vehicle and pending.section == fader then
-					table.remove(faders.returnToZero, i)
-				end
-			end
-			fader.currentTween = 1
-			fader.currentPercentage = 0
-			fader.previousGoal = 1
-			fader.currentValue = 1
-			fader.returnStartValue = nil
+			faders.startLegacy(vehicleData.lights[fader.lightName], fader)
 		end
 		for _, rotator in pattern.rotators do
 			rotator.currentAngle = 1
@@ -582,6 +620,9 @@ local function lightDescendantAdded(
 		lighto:IsA("ParticleEmitter") and vehicleData.configuration.lightConfiguration.shouldChangeParticleEmitters
 	then
 		lighto.Enabled = false
+		if lighto:GetAttribute("defaultParticleTransparency") == nil then
+			lighto:SetAttribute("defaultParticleTransparency", lighto.Transparency)
+		end
 		lighto.Transparency = NumberSequence.new(0)
 		table.insert(lightData.particleEmitters, lighto)
 	elseif
@@ -677,8 +718,9 @@ local function addLight(vehicleData: types.vehicle, light: Instance, vehicle: In
 
 		local state = vehicleData.lights[light.Name]
 		setLight(vehicleData, light, state.currentState ~= 0)
-		if state.currentState ~= 0 then
-			changeColor(vehicle, state.runningFunction :: any, light.Name, state.currentState)
+
+		if not faders.restore(state) and state.currentState ~= 0 then
+			changeColor(vehicle, state.runningFunction, light.Name, state.currentState)
 		end
 	end
 end
@@ -774,24 +816,20 @@ local function vehicleRemoved(vehicle: Instance)
 			table.remove(runningPatterns, i)
 		end
 	end
-	for i = #faders.returnToZero, 1, -1 do
-		if faders.returnToZero[i].vehicle == vehicle then
-			table.remove(faders.returnToZero, i)
-		end
-	end
 	for i = #rotators.returnToZero, 1, -1 do
 		if rotators.returnToZero[i].vehicle == vehicle then
 			table.remove(rotators.returnToZero, i)
 		end
 	end
 	for _, lightData in vehicleData.lights do
+		faders.clear(lightData)
 		if not lightData.isLightGroup then
 			for i = #lightData.parts, 1, -1 do
 				removeLight(vehicleData, lightData.parts[i])
 			end
 		end
 	end
-	if isBinded and #runningPatterns == 0 and #faders.returnToZero == 0 and #rotators.returnToZero == 0 then
+	if isBinded and #runningPatterns == 0 and #rotators.returnToZero == 0 and not faders.hasActiveFades() then
 		RunService:UnbindFromRenderStep(`EVHClient_{version}`)
 		isBinded = false
 	end

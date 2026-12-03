@@ -48,7 +48,7 @@ type ChassisHandler = {
 	saveConfiguration: (self: ChassisHandler, model: Model, data: ConfigurationTypes.chassisConfiguration) -> boolean,
 	getLights: (
 		currentConfiguration: ConfigurationTypes.chassisConfiguration,
-		model: Instance,
+		model: Instance?,
 		metadata: EditorMetadata?
 	) -> { string },
 	getEditorMetadata: (self: ChassisHandler, model: Model) -> (EditorMetadata?, string?),
@@ -684,7 +684,7 @@ end
 --- This includes lights from the configuration, light groups, and any other light names referenced.
 function ChassisHandler.getLights(
 	currentConfiguration: types.chassisConfiguration,
-	model: Instance,
+	model: Instance?,
 	metadata: EditorMetadata?
 ): { string }
 	local possibleLights = {}
@@ -698,7 +698,7 @@ function ChassisHandler.getLights(
 			end
 		end
 	end
-	if VehicleHandler:isValidVehicle(model) then
+	if model and VehicleHandler:isValidVehicle(model) then
 		if VehicleHandler:isVehicleCustomizable(model) then
 			local outfittingFolder = VehicleHandler:getOutfitting(model)
 			if outfittingFolder ~= nil then

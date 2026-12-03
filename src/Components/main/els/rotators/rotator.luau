@@ -10,6 +10,7 @@ local Editor = require("../../../../lib/ConfigurationEditor/FunctionsEditor/Rota
 local assets = require("../../../../assets")
 local log = require("../../../../log")
 local SettingsHandler = require("../../../../lib/SettingsHandler")
+local lightFlashPreview = require("../lightFlashPreview")
 
 local angle = require("./angle")
 local components = {
@@ -34,6 +35,7 @@ return function(
 		key: number,
 		rotator: RotatorSection,
 		playing: Fusion.Value<boolean>,
+		patternSettings: Fusion.UsedAs<types.lightFlashSettings?>,
 		holdingShift: Fusion.Value<boolean>,
 		colors: Fusion.UsedAs<{ types.color }>,
 		rotators: Fusion.UsedAs<{ RotatorSection }>,
@@ -51,23 +53,32 @@ return function(
 
 	local dataSize = scope:Value(Vector2.one)
 	local lightName = scope:Value(scope.peek(props.rotator.lightName))
-	local color = scope:Computed(function(use)
-		if use(props.playing) == false then
-			return Color3.new()
-		end
 
-		local colorId = use(props.rotator.currentColor)
+	local previewColorId, output = lightFlashPreview(
+		scope,
+		props.playing,
+		props.rotator.lightName,
+		props.rotator.currentColor,
+		props.patternSettings
+	)
+	local transparency = scope:Computed(function(use)
+		return 1 - use(output)
+	end)
+	local color = scope:Computed(function(use)
+		local colorId = use(previewColorId)
 		if colorId == nil then
 			return Color3.new()
 		end
+
 		local colorData = use(props.colors)[colorId]
-		local finalColor = if colorData == nil
+
+		return if colorData == nil
 			then Color3.new()
 			else if scope.bloomColors[colorData.name] ~= nil
 				then scope.bloomColors[colorData.name]
 				else colorData.lightoColor
-		return finalColor
 	end)
+
 	return scope:base {
 		Name = props.key,
 		Size = UDim2.fromScale(0.1764705882, 0.9735449735),
@@ -104,7 +115,7 @@ return function(
 						Rotation = props.rotator.currentValue,
 						BackgroundTransparency = 1,
 						Visible = scope:Computed(function(use)
-							return use(props.playing) == true and use(color) ~= Color3.new()
+							return use(output) > 0 and use(color) ~= Color3.new()
 						end),
 
 						[Fusion.Children] = Fusion.Child {
@@ -115,6 +126,7 @@ return function(
 								Position = UDim2.fromScale(0.5, 0.5),
 								BackgroundTransparency = 1,
 								Image = assets.images.elsCreator.beam,
+								ImageTransparency = transparency,
 								ImageColor3 = scope:Computed(function(use)
 									return if use(SettingsHandler.values.fakeBloom) == false
 										then use(color)
@@ -143,6 +155,7 @@ return function(
 								Position = UDim2.fromScale(0.5, 0.5),
 								BackgroundTransparency = 1,
 								Image = assets.images.elsCreator.lightColor,
+								ImageTransparency = transparency,
 								ImageColor3 = scope:Computed(function(use)
 									return if use(SettingsHandler.values.fakeBloom) == false
 										then use(color)
@@ -163,6 +176,7 @@ return function(
 											BackgroundTransparency = 1,
 											Image = assets.images.elsCreator.bloom1,
 											ImageColor3 = color,
+											ImageTransparency = transparency,
 											ScaleType = Enum.ScaleType.Fit,
 										},
 
@@ -174,6 +188,7 @@ return function(
 											BackgroundTransparency = 1,
 											Image = assets.images.elsCreator.bloom2,
 											ImageColor3 = color,
+											ImageTransparency = transparency,
 											ScaleType = Enum.ScaleType.Fit,
 										},
 
@@ -185,6 +200,7 @@ return function(
 											BackgroundTransparency = 1,
 											Image = assets.images.elsCreator.bloom3,
 											ImageColor3 = color,
+											ImageTransparency = transparency,
 											ScaleType = Enum.ScaleType.Fit,
 										},
 									}

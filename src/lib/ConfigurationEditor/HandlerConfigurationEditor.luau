@@ -34,6 +34,7 @@ export type HandlerConfigurationState = {
 			lights: Fusion.Value<{ string }>,
 		}
 	}>,
+	lightFlashSettings: Fusion.Value<types.lightFlashSettings?>,
 }
 
 export type LightSettingConfigurationKeys =
@@ -85,6 +86,7 @@ function HandlerConfigurationEditor.toState(
 			partTransparency = scope:Value(configuration.lightConfiguration.partTransparency),
 		},
 		lightGroups = scope:Value(lightGroups),
+		lightFlashSettings = scope:Value(configuration.lightFlashSettings),
 	}
 end
 
@@ -127,6 +129,7 @@ function HandlerConfigurationEditor.toConfiguration(
 			partTransparency = scope.peek(state.lightConfiguration.partTransparency),
 		},
 		lightGroups = lightGroups,
+		lightFlashSettings = scope.peek(state.lightFlashSettings),
 	}
 end
 
@@ -243,6 +246,14 @@ function HandlerConfigurationEditor.createActions(
 		local _, state = getContext()
 
 		state.lightConfiguration[key]:set(value)
+		UIState.unsavedChanges:set(true)
+	end
+
+	function actions.setGlobalLightFlashSetting(lightName: string?, setting: types.lightFlashSetting?)
+		local scope, state = getContext()
+
+		local previousSettings = scope.peek(state.lightFlashSettings)
+		state.lightFlashSettings:set(FunctionsEditor.withLightFlashSetting(previousSettings, lightName, setting))
 		UIState.unsavedChanges:set(true)
 	end
 
