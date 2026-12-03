@@ -244,6 +244,11 @@ return function(baseScope: types.Scope, props: props): Fusion.Child
 	end)
 
 	local AbsoluteSize = scope:Value(Vector2.one)
+	scope:Observer(AbsoluteSize):onBind(function()
+		local size = scope.peek(AbsoluteSize)
+		scope:updateViewportSize(size)
+	end)
+
 	return scope:widget {
 		pluginGuiId = `{props.Name}_Main`,
 		InitialDockState = Enum.InitialDockState.Float,

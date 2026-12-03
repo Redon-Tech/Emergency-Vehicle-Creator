@@ -5,10 +5,13 @@ local ConfigurationTypes = require("./handler/EVHEvent/loader/modules/configurat
 local Fusion = require("../Packages/fusion")
 local RedonUI = require("../Packages/redon-ui")
 local utils = require("./lib/utils")
+local Units = require("./lib/Units")
 
 -- Code Types
 
-export type Scope = Fusion.Scope<typeof(Fusion) & typeof(RedonUI.Components) & typeof(RedonUI.Util) & typeof(utils)>
+export type Scope = Fusion.Scope<
+	typeof(Fusion) & typeof(RedonUI.Components) & typeof(RedonUI.Util) & typeof(Units) & typeof(utils)
+>
 
 export type mode = "menu" | "main" | "viewport"
 

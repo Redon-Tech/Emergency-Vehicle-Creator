@@ -88,6 +88,7 @@ local UIState = require("@self/lib/UIState")
 local ChassisHandler = require("@self/lib/ChassisHandler")
 local ConfigurationEditor = require("@self/lib/ConfigurationEditor")
 local SaveLibrary = require("@self/lib/SaveLibrary")
+local Units = require("@self/lib/Units")
 local Fusion = require("./Packages/fusion")
 local RedonUI = require("./Packages/redon-ui")
 
@@ -98,7 +99,7 @@ local viewport = require("@self/Components/viewport")
 local main = require("@self/Components/main")
 local popup = require("@self/Components/popup")
 local colorPicker = require("@self/Components/base/colorPicker")
-local scope = Fusion.scoped(Fusion, RedonUI.Util, RedonUI.Components, utils, {
+local scope = Fusion.scoped(Fusion, RedonUI.Util, RedonUI.Components, Units, utils, {
 	menu = menu,
 	viewport = viewport,
 	mainWidget = main,
@@ -126,6 +127,8 @@ local migrationReport = SaveLibrary.init(plugin)
 for _, failure in migrationReport.failures do
 	log.warn("Could not migrate save", failure.name, failure.message)
 end
+
+Units.init(scope)
 
 -- Shared UI state
 local enabled = UIState.enabled
