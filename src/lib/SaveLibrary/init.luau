@@ -197,7 +197,7 @@ local function createCollection<T>(plugin: Plugin, typeId: string, schema: Schem
 			return false, problem
 		end
 		local source, encodeError =
-			ConfigurationCodec.encode({ formatVersion = 1, typeId = typeId, name = name, data = value }, true)
+			ConfigurationCodec.encode({ formatVersion = 1, typeId = typeId, name = name, data = value }, false)
 		if not source then
 			return false, encodeError
 		end
