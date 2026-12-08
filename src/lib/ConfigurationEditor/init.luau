@@ -98,14 +98,16 @@ function ConfigurationEditor.resolveLightFlashSetting(
 	lightName: string?
 ): types.lightFlashSetting
 	if patternSettings then
-		local setting = (if lightName then patternSettings.lights[lightName] else nil) or patternSettings.default
+		local setting = (if lightName and patternSettings.lights then patternSettings.lights[lightName] else nil)
+			or patternSettings.default
 		if setting then
 			return setting
 		end
 	end
 
 	if globalSettings then
-		local setting = (if lightName then globalSettings.lights[lightName] else nil) or globalSettings.default
+		local setting = (if lightName and globalSettings.lights then globalSettings.lights[lightName] else nil)
+			or globalSettings.default
 		if setting then
 			return setting
 		end

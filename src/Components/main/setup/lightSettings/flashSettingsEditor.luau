@@ -201,7 +201,11 @@ return function(scope: types.Scope, props: props): Instance
 			return false
 		end
 
-		return (if entry.name then currentSettings.lights[entry.name] else currentSettings.default) ~= nil
+		return (
+			if entry.name and currentSettings.lights
+				then currentSettings.lights[entry.name]
+				else currentSettings.default
+		) ~= nil
 	end)
 
 	return scope:base {

@@ -53,11 +53,11 @@ return function(baseScope: types.Scope, props: props): Instance
 					return currentConfiguration.handlerConfiguration.lightFlashSettings
 				end),
 				PatternSettings = scope:Computed(function(use)
-					local currentPattern = use(props.Pattern)
+					local currentPattern: FunctionsEditor.PatternState? = use(props.Pattern)
 					if currentPattern == nil then
-						return nil
+						return nil :: any
 					end
-					return currentPattern.lightFlashSettings
+					return use(currentPattern.lightFlashSettings)
 				end),
 				Lights = scope:Computed(function(use)
 					local currentVehicle = use(props.CurrentVehicle)
@@ -77,7 +77,10 @@ return function(baseScope: types.Scope, props: props): Instance
 					popup:removePopup()
 				end,
 				OnChange = function(lightName, setting)
-					local currentPattern = scope.peek(props.Pattern)
+					local currentPattern = scope.peek(props.CurrentPattern)
+					if currentPattern == nil then
+						return false
+					end
 					ConfigurationEditor.setPatternLightFlashSetting(
 						currentPattern.functionId,
 						currentPattern.patternId,
