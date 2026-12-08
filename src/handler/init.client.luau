@@ -50,49 +50,47 @@ if EVHEvent:IsA("RemoteEvent") == false then
 end
 
 -- Overrides setup
-if Values:IsA("Folder") then
-	local PBrake = Values:WaitForChild("PBrake")
-	local Brake = Values:WaitForChild("Brake")
-	local Gear = Values:WaitForChild("Gear")
+-- HACK: A-Chassis drive script can take a while to load, so we delay the override setup to ensure the values are initialized
+-- This should really be fixed in a proper way but I am too lazy to do that right now, so this is a temporary solution
+task.delay(0.1, function()
+	if Values:IsA("Folder") then
+		local PBrake = Values:WaitForChild("PBrake")
+		local Brake = Values:WaitForChild("Brake")
+		local Gear = Values:WaitForChild("Gear")
 
-	-- Parking Brake Override
-	if PBrake:IsA("BoolValue") then
-		-- This is a very hacky fix. On some version of A-Chassis the PBrake value will be set to false and then immediately set to true.
-		-- For some reason that causes EVH to freak out, and since I can't reproduce this is the only way I can think of to fix it. If you have a better solution, please let me know.
-		-- My best guess is that vehicleFunctionUpdate() is being called twice in quick succession, but I can't figure out why that would cause the issues we are seeing.
-		-- Possibly having a queue for same function pattern changes? No idea
-		task.delay(0.1, function()
+		-- Parking Brake Override
+		if PBrake:IsA("BoolValue") then
 			PBrake:GetPropertyChangedSignal("Value"):Connect(function()
 				EVHEvent:FireServer("Values", "PBrake", PBrake.Value)
 			end)
 			EVHEvent:FireServer("Values", "PBrake", PBrake.Value)
-		end)
-	else
-		warn("[EVH WARNING]: PBrake BoolValue not valid, some overrides may not work")
-	end
+		else
+			warn("[EVH WARNING]: PBrake BoolValue not valid, some overrides may not work")
+		end
 
-	-- Brake Override
-	if Brake:IsA("NumberValue") then
-		Brake:GetPropertyChangedSignal("Value"):Connect(function()
+		-- Brake Override
+		if Brake:IsA("NumberValue") then
+			Brake:GetPropertyChangedSignal("Value"):Connect(function()
+				EVHEvent:FireServer("Values", "Brake", Brake.Value)
+			end)
 			EVHEvent:FireServer("Values", "Brake", Brake.Value)
-		end)
-		EVHEvent:FireServer("Values", "Brake", Brake.Value)
-	else
-		warn("[EVH WARNING]: Brake NumberValue not valid, some overrides may not work")
-	end
+		else
+			warn("[EVH WARNING]: Brake NumberValue not valid, some overrides may not work")
+		end
 
-	-- Reverse Override
-	if Gear:IsA("NumberValue") then
-		Gear:GetPropertyChangedSignal("Value"):Connect(function()
+		-- Reverse Override
+		if Gear:IsA("NumberValue") then
+			Gear:GetPropertyChangedSignal("Value"):Connect(function()
+				EVHEvent:FireServer("Values", "Gear", Gear.Value)
+			end)
 			EVHEvent:FireServer("Values", "Gear", Gear.Value)
-		end)
-		EVHEvent:FireServer("Values", "Gear", Gear.Value)
+		else
+			warn("[EVH WARNING]: Gear NumberValue not valid, some overrides may not work")
+		end
 	else
-		warn("[EVH WARNING]: Gear NumberValue not valid, some overrides may not work")
+		warn("[EVH WARNING]: Values Folder not valid, some overrides may not work")
 	end
-else
-	warn("[EVH WARNING]: Values Folder not valid, some overrides may not work")
-end
+end)
 
 -- Input Handling
 

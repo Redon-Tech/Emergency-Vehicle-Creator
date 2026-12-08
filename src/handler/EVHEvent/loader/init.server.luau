@@ -2,6 +2,7 @@
 
 -- version format: minor.{if rc then 1 else 0}patch
 local types = require("@self/modules/types")
+local ConfigurationTypes = require("@self/modules/configurationTypes")
 local ConfigurationUpdater = require("@self/modules/ConfigurationUpdater")
 local configuration = script.Parent.configuration
 local configurationModule = configuration:WaitForChild("handlerConfiguration")
@@ -576,6 +577,30 @@ local function playBeep()
 	end
 end
 
+local function handleOverride(activationMode: ConfigurationTypes.OverrideActivationModes, state: boolean)
+	for _, currentFunction in functions do
+		for _, activation in currentFunction.activations do
+			if activation.type == "Override" and activation.mode == activationMode then
+				if activation.dependentFunction ~= nil and activation.dependentFunction ~= "" then
+					if car:GetAttribute(activation.dependentFunction) >= activation.dependentPattern then
+						car:SetAttribute(currentFunction.name, if state then 1 else 0)
+					end
+					car:SetAttribute(`shouldOverride{currentFunction.name}`, state)
+				else
+					car:SetAttribute(currentFunction.name, if state then 1 else 0)
+				end
+			end
+		end
+	end
+end
+--HACK: Scuffed interlocking for park gear support for AC 1.7, really should refactor the override handling
+--me when I didn't use hexagonal architecture
+local vehicleState = {
+	PBrake = false,
+	Brake = 0,
+	Gear = 0,
+}
+
 script.Parent.OnServerEvent:Connect(function(player: Player, type: string, ...)
 	if initialized == false then
 		return
@@ -655,49 +680,22 @@ script.Parent.OnServerEvent:Connect(function(player: Player, type: string, ...)
 	elseif type == "Values" then
 		local Value: string, State: unknown = ...
 		if Value == "PBrake" and typeof(State) == "boolean" then
-			for _, currentFunction in functions do
-				for _, activation in currentFunction.activations do
-					if activation.type == "Override" and activation.mode == "Park" then
-						if activation.dependentFunction ~= nil and activation.dependentFunction ~= "" then
-							if car:GetAttribute(activation.dependentFunction) >= activation.dependentPattern then
-								car:SetAttribute(currentFunction.name, if State then 1 else 0)
-							end
-							car:SetAttribute(`shouldOverride{currentFunction.name}`, State)
-						else
-							car:SetAttribute(currentFunction.name, if State then 1 else 0)
-						end
-					end
-				end
+			vehicleState.PBrake = State
+			if State == true then
+				handleOverride("Park", true)
+			elseif vehicleState.Gear ~= -2 then
+				handleOverride("Park", false)
 			end
 		elseif Value == "Brake" and typeof(State) == "number" then
-			for _, currentFunction in functions do
-				for _, activation in currentFunction.activations do
-					if activation.type == "Override" and activation.mode == "Brake" then
-						if activation.dependentFunction ~= nil and activation.dependentFunction ~= "" then
-							if car:GetAttribute(activation.dependentFunction) >= activation.dependentPattern then
-								car:SetAttribute(currentFunction.name, if State > 0 then 1 else 0)
-							end
-							car:SetAttribute(`shouldOverride{currentFunction.name}`, State > 0)
-						else
-							car:SetAttribute(currentFunction.name, if State > 0 then 1 else 0)
-						end
-					end
-				end
-			end
+			vehicleState.Brake = State
+			handleOverride("Brake", State > 0)
 		elseif Value == "Gear" and typeof(State) == "number" then
-			for _, currentFunction in functions do
-				for _, activation in currentFunction.activations do
-					if activation.type == "Override" and activation.mode == "Reverse" then
-						if activation.dependentFunction ~= nil and activation.dependentFunction ~= "" then
-							if car:GetAttribute(activation.dependentFunction) >= activation.dependentPattern then
-								car:SetAttribute(currentFunction.name, if State < 0 then 1 else 0)
-							end
-							car:SetAttribute(`shouldOverride{currentFunction.name}`, State < 0)
-						else
-							car:SetAttribute(currentFunction.name, if State < 0 then 1 else 0)
-						end
-					end
-				end
+			vehicleState.Gear = State
+			handleOverride("Reverse", State == -1)
+			if State == -2 then
+				handleOverride("Park", true)
+			elseif vehicleState.PBrake == false then
+				handleOverride("Park", false)
 			end
 		end
 	elseif type == "AGSceneLights" then
