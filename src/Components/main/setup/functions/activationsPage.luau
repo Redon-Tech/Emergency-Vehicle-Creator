@@ -793,10 +793,12 @@ return function(baseScope: types.Scope, props: props)
 								if selectedFunction == nil then
 									return
 								end
-								ConfigurationEditor.addPattern(
-									selectedFunction,
-									{ flashers = {}, faders = {}, rotators = {} }
-								)
+								ConfigurationEditor.addPattern(selectedFunction, {
+									flashers = {},
+									faders = {},
+									rotators = {},
+									patternSettings = { flashersStop = false },
+								})
 							end, 1),
 						},
 					},
