@@ -27,6 +27,16 @@ function V0_093.update(data: any)
 			end
 		end
 	end
+
+	if configuration.lightConfiguration.shouldChangeEmissives == nil then
+		configuration.lightConfiguration.shouldChangeEmissives = false
+	end
+
+	for _, color in pairs(configuration.colors) do
+		if color.emissiveColor == nil then
+			color.emissiveColor = color.lightoColor
+		end
+	end
 end
 
 return V0_093

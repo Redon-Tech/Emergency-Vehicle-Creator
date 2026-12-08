@@ -6,6 +6,7 @@ export type color = {
 	partColor: Color3,
 	lightColor: Color3,
 	lightoColor: Color3,
+	emissiveColor: Color3,
 }
 
 export type lightGroup = { name: string, lights: { string } }
@@ -29,6 +30,7 @@ export type handlerConfiguration = {
 		shouldChangeNeons: boolean,
 		shouldChangeLights: boolean,
 		shouldChangeLightos: boolean,
+		shouldChangeEmissives: boolean,
 		shouldChangeParticleEmitters: boolean,
 		partTransparency: number,
 	},

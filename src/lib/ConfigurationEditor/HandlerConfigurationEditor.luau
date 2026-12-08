@@ -12,6 +12,7 @@ export type ColorState = {
 	partColor: Fusion.Value<Color3>,
 	lightColor: Fusion.Value<Color3>,
 	lightoColor: Fusion.Value<Color3>,
+	emissiveColor: Fusion.Value<Color3>,
 }
 
 export type HandlerConfigurationState = {
@@ -25,6 +26,7 @@ export type HandlerConfigurationState = {
 		shouldChangeNeons: Fusion.Value<boolean>,
 		shouldChangeLights: Fusion.Value<boolean>,
 		shouldChangeLightos: Fusion.Value<boolean>,
+		shouldChangeEmissives: Fusion.Value<boolean>,
 		shouldChangeParticleEmitters: Fusion.Value<boolean>,
 		partTransparency: Fusion.Value<number>,
 	},
@@ -41,6 +43,7 @@ export type LightSettingConfigurationKeys =
 	"shouldChangeNeons"
 	| "shouldChangeLights"
 	| "shouldChangeLightos"
+	| "shouldChangeEmissives"
 	| "shouldChangeParticleEmitters"
 	| "partTransparency"
 
@@ -60,6 +63,7 @@ function HandlerConfigurationEditor.toState(
 			partColor = scope:Value(color.partColor),
 			lightColor = scope:Value(color.lightColor),
 			lightoColor = scope:Value(color.lightoColor),
+			emissiveColor = scope:Value(color.emissiveColor),
 		})
 	end
 
@@ -82,6 +86,7 @@ function HandlerConfigurationEditor.toState(
 			shouldChangeNeons = scope:Value(configuration.lightConfiguration.shouldChangeNeons),
 			shouldChangeLights = scope:Value(configuration.lightConfiguration.shouldChangeLights),
 			shouldChangeLightos = scope:Value(configuration.lightConfiguration.shouldChangeLightos),
+			shouldChangeEmissives = scope:Value(configuration.lightConfiguration.shouldChangeEmissives),
 			shouldChangeParticleEmitters = scope:Value(configuration.lightConfiguration.shouldChangeParticleEmitters),
 			partTransparency = scope:Value(configuration.lightConfiguration.partTransparency),
 		},
@@ -102,6 +107,7 @@ function HandlerConfigurationEditor.toConfiguration(
 			partColor = scope.peek(colorState.partColor),
 			lightColor = scope.peek(colorState.lightColor),
 			lightoColor = scope.peek(colorState.lightoColor),
+			emissiveColor = scope.peek(colorState.emissiveColor),
 		})
 	end
 
@@ -125,6 +131,7 @@ function HandlerConfigurationEditor.toConfiguration(
 			shouldChangeNeons = scope.peek(state.lightConfiguration.shouldChangeNeons),
 			shouldChangeLights = scope.peek(state.lightConfiguration.shouldChangeLights),
 			shouldChangeLightos = scope.peek(state.lightConfiguration.shouldChangeLightos),
+			shouldChangeEmissives = scope.peek(state.lightConfiguration.shouldChangeEmissives),
 			shouldChangeParticleEmitters = scope.peek(state.lightConfiguration.shouldChangeParticleEmitters),
 			partTransparency = scope.peek(state.lightConfiguration.partTransparency),
 		},
@@ -194,6 +201,7 @@ function HandlerConfigurationEditor.createActions(
 			partColor = scope:Value(color.partColor),
 			lightColor = scope:Value(color.lightColor),
 			lightoColor = scope:Value(color.lightoColor),
+			emissiveColor = scope:Value(color.emissiveColor),
 		})
 		state.colors:set(colors)
 		UIState.unsavedChanges:set(true)
@@ -211,7 +219,11 @@ function HandlerConfigurationEditor.createActions(
 		UIState.unsavedChanges:set(true)
 	end
 
-	function actions.updateColor(index: number, colorType: "partColor" | "lightColor" | "lightoColor", value: Color3)
+	function actions.updateColor(
+		index: number,
+		colorType: "partColor" | "lightColor" | "lightoColor" | "emissiveColor",
+		value: Color3
+	)
 		local scope, state = getContext()
 
 		local colors = scope.peek(state.colors)

@@ -29,6 +29,7 @@ local mainSettings: {
 				{ index = "shouldChangeNeons", name = "Enable Neon Lights", type = "boolean" },
 				{ index = "shouldChangeLights", name = "Enable Light Emitters", type = "boolean" },
 				{ index = "shouldChangeLightos", name = "Enable Lightos", type = "boolean" },
+				{ index = "shouldChangeEmissives", name = "Enable Emissives", type = "boolean" },
 				{ index = "shouldChangeParticleEmitters", name = "Enable Particle Emitters", type = "boolean" },
 			},
 		},

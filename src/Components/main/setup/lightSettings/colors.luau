@@ -72,6 +72,13 @@ return function(scope: types.Scope, props: props)
 							ConfigurationEditor.updateColor(key, "lightoColor", value)
 						end,
 					}),
+					emissiveColor = controls.colorInput(scope, {
+						Scale = scale,
+						Value = colorData.emissiveColor,
+						OnChange = function(value)
+							ConfigurationEditor.updateColor(key, "emissiveColor", value)
+						end,
+					}),
 					actions = if key > 6
 						then controls.actions(scope, {
 							Save = scope:textButton {
@@ -218,6 +225,7 @@ return function(scope: types.Scope, props: props)
 					{ key = "partColor", width = UDim.new(0, 250) },
 					{ key = "lightColor", width = UDim.new(0, 250) },
 					{ key = "lightoColor", width = UDim.new(0, 250) },
+					{ key = "emissiveColor", width = UDim.new(0, 250) },
 					{ key = "actions", rightAligned = true },
 				},
 				Headers = {
@@ -225,6 +233,7 @@ return function(scope: types.Scope, props: props)
 					partColor = "Part Color",
 					lightColor = "Light Color",
 					lightoColor = "Lighto Color",
+					emissiveColor = "Emissive Color",
 				},
 				RowSpacing = 0,
 				Rows = rows,
@@ -289,6 +298,7 @@ return function(scope: types.Scope, props: props)
 								partColor = Color3.new(1, 1, 1),
 								lightColor = Color3.new(1, 1, 1),
 								lightoColor = Color3.new(1, 1, 1),
+								emissiveColor = Color3.new(1, 1, 1),
 							})
 						end,
 					},

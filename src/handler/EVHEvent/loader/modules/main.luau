@@ -21,6 +21,8 @@ type light = {
 	colorableLightos: { { lighto: LayerCollector, images: { ImageLabel } } },
 	lightos: { [string]: { { lighto: LayerCollector, images: { ImageLabel } } } },
 	particleEmitters: { ParticleEmitter },
+	colorableEmissives: { SurfaceAppearance },
+	emissives: { [string]: { BasePart } },
 	connections: { RBXScriptConnection },
 }
 local lights: {
@@ -103,17 +105,36 @@ local function changeColor(vehicle: Instance, functionId: number?, lightName: st
 				end
 			end
 		end
+		if vehicleData.configuration.lightConfiguration.shouldChangeEmissives == true then
+			for _, emissive in lightInstances.colorableEmissives do
+				emissive.Color = colorData.emissiveColor
+			end
+
+			for colorName, nonColorableEmissives in lightInstances.emissives do
+				for _, emissive in nonColorableEmissives do
+					emissive.Transparency = if colorName == colorData.name
+						then vehicleData.configuration.lightConfiguration.partTransparency
+						else 1
+				end
+			end
+		end
 	end
 end
 
 --- Turns on or off a light.
 local function setLight(vehicleData: types.vehicle, part: BasePart, state: boolean)
-	if vehicleData.configuration.lightConfiguration.shouldChangeNeons == true then
-		part.Transparency = if state == true then vehicleData.configuration.lightConfiguration.partTransparency else 1
-	end
 	local lightInstances = lights[part]
 	if lightInstances == nil then
 		return
+	end
+	if
+		vehicleData.configuration.lightConfiguration.shouldChangeNeons == true
+		and (
+			vehicleData.configuration.lightConfiguration.shouldChangeEmissives == false
+			or next(lightInstances.emissives) == nil
+		)
+	then
+		part.Transparency = if state == true then vehicleData.configuration.lightConfiguration.partTransparency else 1
 	end
 	if vehicleData.configuration.lightConfiguration.shouldChangeLights == true then
 		for _, light in lightInstances.lights do
@@ -136,6 +157,13 @@ local function setLight(vehicleData: types.vehicle, part: BasePart, state: boole
 	if vehicleData.configuration.lightConfiguration.shouldChangeParticleEmitters == true then
 		for _, particleEmitter in lightInstances.particleEmitters do
 			particleEmitter.Enabled = state
+		end
+	end
+	if vehicleData.configuration.lightConfiguration.shouldChangeEmissives == true and state == false then
+		for _, nonColorableEmissives in lightInstances.emissives do
+			for _, emissive in nonColorableEmissives do
+				emissive.Transparency = 1
+			end
 		end
 	end
 end
@@ -224,13 +252,19 @@ local function setPartFadeOutput(
 	local configuration = vehicleData.configuration.lightConfiguration
 	local transparency = 1 - output
 
-	if configuration.shouldChangeNeons then
-		part.Transparency = if legacy then transparency else 1 - (1 - configuration.partTransparency) * output
-	end
-
 	local lightInstances = lights[part]
 	if not lightInstances then
 		return
+	end
+
+	if
+		configuration.shouldChangeNeons
+		and (
+			vehicleData.configuration.lightConfiguration.shouldChangeEmissives == false
+			or next(lightInstances.emissives) == nil
+		)
+	then
+		part.Transparency = if legacy then transparency else 1 - (1 - configuration.partTransparency) * output
 	end
 
 	local enabled = legacy or output > 0
@@ -296,6 +330,20 @@ local function setPartFadeOutput(
 			end
 
 			emitter.Enabled = output > 0
+		end
+	end
+
+	if configuration.shouldChangeEmissives then
+		for emissiveColorName, emissives in lightInstances.emissives do
+			for _, emissive in emissives do
+				if emissiveColorName == colorName then
+					emissive.Transparency = if legacy
+						then transparency
+						else 1 - (1 - configuration.partTransparency) * output
+				else
+					emissive.Transparency = 1
+				end
+			end
 		end
 	end
 end
@@ -651,6 +699,15 @@ local function lightDescendantAdded(
 				end
 			end
 		end
+	elseif lighto:IsA("SurfaceAppearance") and vehicleData.configuration.lightConfiguration.shouldChangeEmissives then
+		if table.find(colorNames, lighto.Name) == nil then
+			table.insert(lightData.colorableEmissives, lighto)
+		elseif lighto.Parent and lighto.Parent:IsA("BasePart") then
+			if lightData.emissives[lighto.Name] == nil then
+				lightData.emissives[lighto.Name] = {}
+			end
+			table.insert(lightData.emissives[lighto.Name], lighto.Parent)
+		end
 	end
 end
 
@@ -669,6 +726,8 @@ local function addLight(vehicleData: types.vehicle, light: Instance, vehicle: In
 			colorableLightos = {},
 			lightos = {},
 			particleEmitters = {},
+			colorableEmissives = {},
+			emissives = {},
 			connections = {},
 		}
 		local colorNames = {}
