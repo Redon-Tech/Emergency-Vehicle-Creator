@@ -15,6 +15,11 @@ export type ColorState = {
 	emissiveColor: Fusion.Value<Color3>,
 }
 
+export type LightGroupState = {
+	name: Fusion.Value<string>,
+	lights: Fusion.Value<{ string }>,
+}
+
 export type HandlerConfigurationState = {
 	beepSound: Fusion.Value<string>,
 	sirensConfig: {
@@ -30,12 +35,7 @@ export type HandlerConfigurationState = {
 		shouldChangeParticleEmitters: Fusion.Value<boolean>,
 		partTransparency: Fusion.Value<number>,
 	},
-	lightGroups: Fusion.Value<{
-		{
-			name: Fusion.Value<string>,
-			lights: Fusion.Value<{ string }>,
-		}
-	}>,
+	lightGroups: Fusion.Value<{ LightGroupState }>,
 	lightFlashSettings: Fusion.Value<types.lightFlashSettings?>,
 }
 

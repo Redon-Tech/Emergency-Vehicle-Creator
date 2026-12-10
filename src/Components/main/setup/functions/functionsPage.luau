@@ -8,6 +8,7 @@ local savePopup = require("../../savePopup")
 local types = require("../../../../types")
 local ChassisHandler = require("../../../../lib/ChassisHandler")
 local ConfigurationEditor = require("../../../../lib/ConfigurationEditor")
+local FunctionsEditor = require("../../../../lib/ConfigurationEditor/FunctionsEditor")
 local popup = require("../../../popup")
 local createChildren = require("../createChildren")
 local controls = require("../controls")
@@ -46,7 +47,7 @@ return function(scope: types.Scope, props: props)
 		return use(viewportSize).X / 1820
 	end)
 
-	local functions = scope:Computed(function(use)
+	local functions = scope:Computed(function(use): { FunctionsEditor.FunctionState }
 		local currentConfiguration = use(ConfigurationEditor.current)
 		if currentConfiguration == nil then
 			return {}
@@ -143,9 +144,13 @@ return function(scope: types.Scope, props: props)
 							if newFunctionName == "" then
 								newFunctionName = "New Function"
 							end
+							local currentFunctionNames = {}
+							for _, functionData in scope.peek(functions) do
+								table.insert(currentFunctionNames, scope.peek(functionData.name))
+							end
 
 							local newFunctionData = scope.deepCopy(ChassisHandler.defaults.functions[1])
-							newFunctionData.name = newFunctionName
+							newFunctionData.name = scope.getUniqueString(newFunctionName, currentFunctionNames)
 							newFunctionData.weight = #scope.peek(currentConfiguration.functions) + 1
 
 							ConfigurationEditor.addFunction(newFunctionData)
@@ -215,8 +220,27 @@ return function(scope: types.Scope, props: props)
 							functions,
 							function(_, scope: types.Scope, key, value): (number, createChildren.Row)
 								local functionsSaveMenu: Instance? = nil
+
+								local warningMessage = scope:Computed(function(use): string?
+									local currentName = use(value.name)
+									if currentName == "" then
+										return "⚠ Function name cannot be empty."
+									end
+
+									local currentFunctions = use(functions)
+									for index, functionData in currentFunctions do
+										if index ~= key and use(functionData.name) == currentName then
+											return "⚠ Function name cannot be the same as another function."
+										end
+									end
+
+									return nil
+								end)
+
 								return key,
 									{
+										WarningMessage = warningMessage,
+										WarningMessageColor3 = currentTheme.colors.red,
 										BackgroundColor3 = if key % 2 == 0
 											then currentTheme.colors.mantle
 											else currentTheme.colors.crust,
@@ -235,6 +259,11 @@ return function(scope: types.Scope, props: props)
 												OnChange = function(newValue)
 													ConfigurationEditor.updateFunctionName(key, newValue)
 												end,
+												TextColor3 = scope:Computed(function(use)
+													return if use(warningMessage) ~= nil
+														then currentTheme.colors.red
+														else currentTheme.colors.text
+												end),
 											}),
 											actions = controls.actions(scope, {
 												Save = scope:textButton {

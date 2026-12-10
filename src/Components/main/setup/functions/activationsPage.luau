@@ -407,6 +407,9 @@ return function(baseScope: types.Scope, props: props)
 				local activation = value :: FunctionsEditor.OverrideActivationState
 
 				local modeWarning = scope:Value(false)
+				local sirenWarning = scope:Value(0)
+				local functionError = scope:Value(false)
+				local patternWarning = scope:Value(false)
 				local vehicleSupportsLightOverrides = scope:Computed(function(use)
 					local currentVehicle = use(props.CurrentVehicle)
 					if currentVehicle == nil or typeof(currentVehicle) ~= "Instance" then
@@ -414,10 +417,44 @@ return function(baseScope: types.Scope, props: props)
 					end
 					return ChassisHandler.supportsVehicleLightsOverrides(currentVehicle)
 				end)
-				scope:Observer(activation.mode):onBind(function()
-					local currentMode = scope.peek(activation.mode)
 
+				local function checkWarnings()
+					local currentMode = scope.peek(activation.mode)
+					local currentSiren = scope.peek(activation.siren)
+
+					modeWarning:set(false)
+					sirenWarning:set(0)
+					functionError:set(false)
+					patternWarning:set(false)
 					if
+						currentMode == "Siren Override"
+						and (currentSiren == "None" or currentSiren == nil or currentSiren == "")
+					then
+						warningMessage:set("⚠ Siren overrides require a siren to be selected.")
+						warningSeverity:set(currentTheme.colors.yellow)
+						sirenWarning:set(1)
+					elseif
+						currentMode == "Siren Override"
+						and currentSiren ~= nil
+						and not table.find(scope.peek(sirenNames), currentSiren)
+					then
+						warningMessage:set("⚠ Selected siren does not exist.")
+						warningSeverity:set(currentTheme.colors.red)
+						sirenWarning:set(2)
+					elseif
+						table.find(scope.peek(dependentFunctions), scope.peek(activation.dependentFunction)) == nil
+					then
+						warningMessage:set("⚠ Dependent function does not exist.")
+						warningSeverity:set(currentTheme.colors.red)
+						functionError:set(true)
+					elseif
+						scope.peek(activation.dependentFunction) ~= "No Dependent Function"
+						and scope.peek(activation.dependentPattern) < 1
+					then
+						warningMessage:set("⚠ No pattern selected for dependent function.")
+						warningSeverity:set(currentTheme.colors.yellow)
+						patternWarning:set(true)
+					elseif
 						(currentMode == "Left Signal" or currentMode == "Right Signal" or currentMode == "Headlights")
 						and not scope.peek(vehicleSupportsLightOverrides)
 					then
@@ -426,9 +463,16 @@ return function(baseScope: types.Scope, props: props)
 						modeWarning:set(true)
 					else
 						warningMessage:set(nil)
-						modeWarning:set(false)
 					end
-				end)
+				end
+
+				scope:Observer(activation.mode):onBind(checkWarnings)
+				scope:Observer(activation.siren):onBind(checkWarnings)
+				scope:Observer(activation.dependentFunction):onBind(checkWarnings)
+				scope:Observer(activation.dependentPattern):onBind(checkWarnings)
+				scope:Observer(vehicleSupportsLightOverrides):onBind(checkWarnings)
+				scope:Observer(sirenNames):onBind(checkWarnings)
+				scope:Observer(dependentFunctions):onBind(checkWarnings)
 
 				field(
 					"Mode",
@@ -484,6 +528,22 @@ return function(baseScope: types.Scope, props: props)
 						OnSelect = function(name)
 							ConfigurationEditor.updateOverrideActivationSiren(selectedFunction, key, name)
 						end,
+						TextColor3 = scope:Computed(function(use)
+							local currentSirenWarning = use(sirenWarning)
+							return if currentSirenWarning == 1
+								then currentTheme.colors.yellow
+								else if currentSirenWarning == 2
+									then currentTheme.colors.red
+									else currentTheme.colors.text
+						end),
+						OptionOverrides = scope:Computed(function(use)
+							local currentSirenNames = use(sirenNames)
+							local overrides = {}
+							for index, _ in ipairs(currentSirenNames) do
+								overrides[index] = { TextColor3 = currentTheme.colors.text }
+							end
+							return overrides
+						end),
 					}),
 					250,
 					scope:Computed(function(use)
@@ -500,6 +560,17 @@ return function(baseScope: types.Scope, props: props)
 						OnSelect = function(name)
 							ConfigurationEditor.updateOverrideActivationDependentFunction(selectedFunction, key, name)
 						end,
+						TextColor3 = scope:Computed(function(use)
+							return if use(functionError) then currentTheme.colors.red else currentTheme.colors.text
+						end),
+						OptionOverrides = scope:Computed(function(use)
+							local currentDependentFunctions = use(dependentFunctions)
+							local overrides = {}
+							for index, _ in ipairs(currentDependentFunctions) do
+								overrides[index] = { TextColor3 = currentTheme.colors.text }
+							end
+							return overrides
+						end),
 					}),
 					250
 				)
@@ -513,6 +584,9 @@ return function(baseScope: types.Scope, props: props)
 						end,
 						Disabled = scope:Computed(function(use)
 							return use(activation.dependentFunction) == "No Dependent Function"
+						end),
+						TextColor3 = scope:Computed(function(use)
+							return if use(patternWarning) then currentTheme.colors.yellow else currentTheme.colors.text
 						end),
 					}),
 					100

@@ -7,6 +7,7 @@ local SaveLibrary = require("../../../../lib/SaveLibrary")
 local savePopup = require("../../savePopup")
 local types = require("../../../../types")
 local ConfigurationEditor = require("../../../../lib/ConfigurationEditor")
+local HandlerConfigurationEditor = require("../../../../lib/ConfigurationEditor/HandlerConfigurationEditor")
 local popup = require("../../../popup")
 local createChildren = require("../createChildren")
 local controls = require("../controls")
@@ -29,7 +30,7 @@ return function(scope: types.Scope, props: props)
 		return use(viewportSize).X / 1820
 	end)
 
-	local colors = scope:Computed(function(use)
+	local colors = scope:Computed(function(use): { HandlerConfigurationEditor.ColorState }
 		local configuration = use(ConfigurationEditor.current)
 		if configuration == nil then
 			return {}
@@ -39,8 +40,31 @@ return function(scope: types.Scope, props: props)
 
 	local rows = scope:ForPairs(colors, function(_, scope: types.Scope, key, colorData): (number, createChildren.Row)
 		local colorsSaveMenu: Instance? = nil
+
+		local warningMessage = scope:Computed(function(use): string?
+			if key < 7 then
+				return nil
+			end
+			local configuration = use(ConfigurationEditor.current)
+			if configuration == nil then
+				return nil
+			end
+			local currentName = use(colorData.name)
+			if currentName == "" then
+				return "⚠ Color name cannot be empty."
+			end
+			for i, otherColor in use(colors) do
+				if i ~= key and use(otherColor.name) == currentName then
+					return "⚠ Color name must be unique."
+				end
+			end
+			return nil
+		end)
+
 		return key,
 			{
+				WarningMessage = warningMessage,
+				WarningMessageColor3 = currentTheme.colors.red,
 				BackgroundColor3 = if key % 2 == 0 then currentTheme.colors.mantle else currentTheme.colors.crust,
 				Cells = {
 					name = controls.textInput(scope, {
@@ -50,6 +74,9 @@ return function(scope: types.Scope, props: props)
 						OnChange = function(value)
 							ConfigurationEditor.updateColorName(key, value)
 						end,
+						TextColor3 = scope:Computed(function(use)
+							return if use(warningMessage) then currentTheme.colors.red else currentTheme.colors.text
+						end),
 					}),
 					partColor = controls.colorInput(scope, {
 						Scale = scale,
@@ -293,8 +320,13 @@ return function(scope: types.Scope, props: props)
 						Reactive = true,
 
 						[Fusion.OnEvent "Activated"] = function()
+							local currentColors = scope.peek(colors)
+							local currentColorNames = {}
+							for _, color in currentColors do
+								table.insert(currentColorNames, scope.peek(color.name))
+							end
 							ConfigurationEditor.addColor({
-								name = "New Color",
+								name = scope.getUniqueString("New Color", currentColorNames),
 								partColor = Color3.new(1, 1, 1),
 								lightColor = Color3.new(1, 1, 1),
 								lightoColor = Color3.new(1, 1, 1),

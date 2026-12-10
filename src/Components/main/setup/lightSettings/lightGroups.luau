@@ -8,6 +8,7 @@ local savePopup = require("../../savePopup")
 local types = require("../../../../types")
 local assets = require("../../../../assets")
 local ConfigurationEditor = require("../../../../lib/ConfigurationEditor")
+local HandlerConfigurationEditor = require("../../../../lib/ConfigurationEditor/HandlerConfigurationEditor")
 local popup = require("../../../popup")
 local lightSelector = require("../../lightSelector")
 
@@ -30,7 +31,7 @@ return function(scope: types.Scope, props: props)
 	local currentTheme = RedonUI.theme.theme:now()
 	local lightGroupsLoadMenu: Instance? = nil
 
-	local lightGroups = scope:Computed(function(use)
+	local lightGroups = scope:Computed(function(use): { HandlerConfigurationEditor.LightGroupState }
 		local currentConfiguration = use(ConfigurationEditor.current)
 		if not currentConfiguration then
 			return {}
@@ -79,6 +80,19 @@ return function(scope: types.Scope, props: props)
 				local draftName: Fusion.Value<string> = scope:Value(scope.peek(value.name))
 				local size = scope:Value(Vector2.one)
 				local isTrashHovered = scope:Value(false)
+				local badName = scope:Computed(function(use)
+					local currentName = use(draftName)
+					if currentName == "" then
+						return true
+					end
+					local currentLightGroups = use(lightGroups)
+					for i, otherGroup in currentLightGroups do
+						if i ~= key and use(otherGroup.name) == currentName then
+							return true
+						end
+					end
+					return false
+				end)
 				return key,
 					scope:base {
 						Size = UDim2.fromScale(1, 0),
@@ -88,11 +102,16 @@ return function(scope: types.Scope, props: props)
 						LayoutOrder = key,
 
 						[Fusion.Children] = {
+							scope:New("UIListLayout") {
+								HorizontalAlignment = Enum.HorizontalAlignment.Center,
+							},
+
 							scope:baseButton {
 								Size = scope:Computed(function(use)
 									return UDim2.new(1, 0, 0, 0.0914634146 * use(props.actualTableSize).Y)
 								end),
 								BackgroundTransparency = 1,
+								LayoutOrder = 0,
 
 								[Fusion.OnEvent "Activated"] = function()
 									isOpen:set(not scope.peek(isOpen))
@@ -114,6 +133,16 @@ return function(scope: types.Scope, props: props)
 										PaddingTop = UDim.new(0.2, 0),
 										PaddingLeft = UDim.new(0.04, 0),
 										PaddingRight = UDim.new(0.04, 0),
+										TextColor3 = scope:Computed(function(use)
+											return if use(badName)
+												then currentTheme.colors.red
+												else currentTheme.colors.text
+										end),
+										BorderColor3 = scope:Computed(function(use)
+											return if use(badName)
+												then currentTheme.colors.red
+												else currentTheme.colors.white
+										end),
 
 										Text = value.name,
 										[Fusion.Out "Text"] = draftName :: unknown,
@@ -255,6 +284,7 @@ return function(scope: types.Scope, props: props)
 									return if use(size).Y < 1 then false else true
 								end),
 								[Fusion.Out "AbsoluteSize"] = size :: unknown,
+								LayoutOrder = 1,
 
 								[Fusion.Children] = lightSelector(scope, {
 									Names = props.lightParts,
@@ -264,6 +294,27 @@ return function(scope: types.Scope, props: props)
 										ConfigurationEditor.setLightGroupLights(key, lights)
 									end,
 								}),
+							},
+
+							scope:textLabel {
+								Name = "WarningMessage",
+								Size = scope:UDim2(1, -20, 0, 50),
+								BackgroundTransparency = 1,
+								Text = "⚠ Light group name cannot be empty or duplicate.",
+								TextColor3 = currentTheme.colors.red,
+								TextScaled = true,
+								MaxTextSize = 16,
+								TextXAlignment = Enum.TextXAlignment.Left,
+								FontWeight = Enum.FontWeight.Medium,
+								LayoutOrder = 2,
+								Visible = badName,
+								[Fusion.Children] = {
+									scope:New("UIPadding") {
+										PaddingLeft = scope:UDim(0, 10),
+										PaddingTop = scope:UDim(0, 10),
+										PaddingBottom = scope:UDim(0, 10),
+									},
+								},
 							},
 						},
 					}
@@ -327,16 +378,10 @@ return function(scope: types.Scope, props: props)
 							if currentConfiguration then
 								local usedNames = {}
 								for _, group in scope.peek(currentConfiguration.handlerConfiguration.lightGroups) do
-									usedNames[scope.peek(group.name)] = true
-								end
-								local groupName = "Group"
-								local suffix = 1
-								while usedNames[groupName] do
-									groupName = `Group ({suffix})`
-									suffix += 1
+									table.insert(usedNames, scope.peek(group.name))
 								end
 								ConfigurationEditor.addLightGroup({
-									name = groupName,
+									name = scope.getUniqueString("Group", usedNames),
 									lights = {},
 								})
 							end

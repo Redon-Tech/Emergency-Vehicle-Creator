@@ -306,7 +306,8 @@ function Layout.Dropdown<T>(scope: types.Scope, props: DropdownProps<T>): Instan
 			return if use(props.Disabled) then theme.colors.base else theme.colors.crust
 		end),
 		BorderColor3 = scope:Computed(function(use)
-			return if use(props.Disabled) then theme.colors.overlay0 else theme.colors.white
+			local regularColor = use(props.TextColor3) or theme.colors.white
+			return if use(props.Disabled) then theme.colors.overlay0 else regularColor
 		end),
 		Border = 1,
 		CornerRadius = UDim.new(0, 5),

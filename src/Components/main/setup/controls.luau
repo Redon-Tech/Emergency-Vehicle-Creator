@@ -44,6 +44,7 @@ type InputProps<T> = {
 	Scale: Fusion.UsedAs<number>?,
 	TextXAlignment: Enum.TextXAlignment?,
 	Height: number?,
+	TextColor3: Fusion.UsedAs<Color3>?,
 }
 
 local Controls = {}
@@ -128,11 +129,13 @@ function Controls.textInput(scope: types.Scope, props: InputProps<string>): Inst
 			return if use(props.Disabled) then theme.colors.base else theme.colors.crust
 		end),
 		BorderColor3 = scope:Computed(function(use)
-			return if use(props.Disabled) then theme.colors.overlay0 else theme.colors.white
+			local regularColor = use(props.TextColor3) or theme.colors.white
+			return if use(props.Disabled) then theme.colors.overlay0 else regularColor
 		end),
 		Interactable = scope:Computed(function(use)
 			return not use(props.Disabled)
 		end),
+		TextColor3 = props.TextColor3,
 		CornerRadius = UDim.new(0, 5),
 		Border = 1,
 		Text = draft,
@@ -164,6 +167,7 @@ function Controls.numberInput(scope: types.Scope, props: InputProps<number>): In
 		Value = scope:Computed(function(use)
 			return tostring(use(props.Value))
 		end),
+		TextColor3 = props.TextColor3,
 		Disabled = props.Disabled,
 		Scale = props.Scale,
 		Height = props.Height,
@@ -178,7 +182,14 @@ function Controls.numberInput(scope: types.Scope, props: InputProps<number>): In
 end
 
 function Controls.keybindInput(scope: types.Scope, props: InputProps<Enum.KeyCode> & { Gamepad: boolean? }): Instance
+	local currentTheme = RedonUI.theme.theme:now()
 	if props.Gamepad then
+		local overrides = {}
+		for i, _ in ipairs(gamepadKeycodes) do
+			overrides[gamepadKeycodes[i]] = {
+				TextColor3 = currentTheme.colors.text,
+			}
+		end
 		return createChildren.Dropdown<<Enum.KeyCode>>(scope, {
 			Selected = props.Value,
 			Options = gamepadKeycodes,
@@ -189,6 +200,8 @@ function Controls.keybindInput(scope: types.Scope, props: InputProps<Enum.KeyCod
 			Scale = props.Scale,
 			Disabled = props.Disabled,
 			OnSelect = props.OnChange,
+			TextColor3 = props.TextColor3,
+			OptionOverrides = overrides,
 		})
 	end
 	local theme = RedonUI.theme.theme:now()
@@ -197,6 +210,11 @@ function Controls.keybindInput(scope: types.Scope, props: InputProps<Enum.KeyCod
 	input = scope:textBox {
 		Size = scope:Computed(function(use)
 			return UDim2.new(1, 0, 0, (props.Height or 50) * (use(props.Scale) or 1))
+		end),
+		TextColor3 = props.TextColor3,
+		BorderColor3 = scope:Computed(function(use)
+			local regularColor = use(props.TextColor3) or theme.colors.white
+			return if use(props.Disabled) then theme.colors.overlay0 else regularColor
 		end),
 		MaxSize = Vector2.new(300, 50),
 		BackgroundColor3 = theme.colors.crust,

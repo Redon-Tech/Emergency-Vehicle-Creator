@@ -38,7 +38,7 @@ return function(baseScope: types.Scope, props: props): Fusion.Child
 		return use(viewportSize).X / 1820
 	end)
 
-	local sirens = scope:Computed(function(use)
+	local sirens = scope:Computed(function(use): { SirensEditor.SirenState }
 		local currentConfiguration = use(ConfigurationEditor.current)
 		if currentConfiguration == nil then
 			return {}
@@ -86,6 +86,29 @@ return function(baseScope: types.Scope, props: props): Fusion.Child
 				end,
 			})
 		end
+
+		local warningMessage = scope:Value(nil)
+		local warningSeverity = scope:Value(currentTheme.colors.yellow)
+		local sirenNameWarning = scope:Value(false)
+
+		local function checkWarnings()
+			local currentSirenName = scope.peek(siren.name)
+			local currentSirenType = scope.peek(siren.type)
+			local currentSoundNames = scope.peek(soundNames)
+
+			sirenNameWarning:set(false)
+			if currentSirenType ~= "Modifier" and not table.find(currentSoundNames, currentSirenName) then
+				warningMessage:set("⚠ Siren name does not exist.")
+				warningSeverity:set(currentTheme.colors.red)
+				sirenNameWarning:set(true)
+			else
+				warningMessage:set(nil)
+			end
+		end
+
+		scope:Observer(siren.name):onBind(checkWarnings)
+		scope:Observer(siren.type):onBind(checkWarnings)
+		scope:Observer(soundNames):onBind(checkWarnings)
 
 		local cells: { [string]: Fusion.Child? } = {
 			type = createChildren.Dropdown<<"Siren" | "Hold" | "Modifier">>(scope, {
@@ -179,6 +202,19 @@ return function(baseScope: types.Scope, props: props): Fusion.Child
 				OnSelect = function(name)
 					ConfigurationEditor.updateSirenName(key, name)
 				end,
+				TextColor3 = scope:Computed(function(use)
+					return if use(sirenNameWarning) then use(warningSeverity) else currentTheme.colors.text
+				end),
+				OptionOverrides = scope:Computed(function(use)
+					local currentSoundNames = use(soundNames)
+					local overrides = {}
+					for index, _ in currentSoundNames do
+						overrides[index] = {
+							TextColor3 = currentTheme.colors.text,
+						}
+					end
+					return overrides
+				end),
 			})
 			cells.behavior = createChildren.Dropdown<<types.SirenBehavior>>(scope, {
 				Scale = scale,
@@ -222,8 +258,38 @@ return function(baseScope: types.Scope, props: props): Fusion.Child
 					Rows = scope:ForPairs(
 						siren.modifiers,
 						function(_, scope: types.Scope, i, modifier): (number, createChildren.Row)
+							local warningMessage = scope:Value(nil)
+							local nameWarning = scope:Value(false)
+							local soundWarning = scope:Value(false)
+
+							local function checkWarnings()
+								local currentModifierName = scope.peek(modifier.name)
+								local currentModifiedSirenName = scope.peek(modifier.modifiedSirenName)
+								local currentModifierNames = scope.peek(modifierNames)
+								local currentSoundNames = scope.peek(soundNames)
+
+								nameWarning:set(false)
+								soundWarning:set(false)
+								if not table.find(currentModifierNames, currentModifierName) then
+									warningMessage:set("⚠ Modifier name does not exist.")
+									nameWarning:set(true)
+								elseif not table.find(currentSoundNames, currentModifiedSirenName) then
+									warningMessage:set("⚠ Modified siren name does not exist.")
+									soundWarning:set(true)
+								else
+									warningMessage:set(nil)
+								end
+							end
+
+							scope:Observer(modifier.name):onBind(checkWarnings)
+							scope:Observer(modifier.parentSoundBehavior):onBind(checkWarnings)
+							scope:Observer(modifierNames):onBind(checkWarnings)
+							scope:Observer(soundNames):onBind(checkWarnings)
+
 							return i,
 								{
+									WarningMessage = warningMessage,
+									WarningMessageColor3 = currentTheme.colors.red,
 									Cells = {
 										name = createChildren.Dropdown(scope, {
 											Scale = scale,
@@ -233,6 +299,21 @@ return function(baseScope: types.Scope, props: props): Fusion.Child
 											OnSelect = function(value)
 												ConfigurationEditor.updateModifierName(key, i, value)
 											end,
+											TextColor3 = scope:Computed(function(use)
+												return if use(nameWarning)
+													then currentTheme.colors.red
+													else currentTheme.colors.text
+											end),
+											OptionOverrides = scope:Computed(function(use)
+												local currentModifierNames = use(modifierNames)
+												local overrides = {}
+												for index, _ in currentModifierNames do
+													overrides[index] = {
+														TextColor3 = currentTheme.colors.text,
+													}
+												end
+												return overrides
+											end),
 										}),
 										sound = createChildren.Dropdown(scope, {
 											Scale = scale,
@@ -242,6 +323,21 @@ return function(baseScope: types.Scope, props: props): Fusion.Child
 											OnSelect = function(value)
 												ConfigurationEditor.updateModifierSirenName(key, i, value)
 											end,
+											TextColor3 = scope:Computed(function(use)
+												return if use(soundWarning)
+													then currentTheme.colors.red
+													else currentTheme.colors.text
+											end),
+											OptionOverrides = scope:Computed(function(use)
+												local currentSoundNames = use(soundNames)
+												local overrides = {}
+												for index, _ in currentSoundNames do
+													overrides[index] = {
+														TextColor3 = currentTheme.colors.text,
+													}
+												end
+												return overrides
+											end),
 										}),
 										parentBehavior = createChildren.Dropdown<<types.ModifierParentSoundBehavior>>(
 											scope,
@@ -317,6 +413,9 @@ return function(baseScope: types.Scope, props: props): Fusion.Child
 				OnChange = function(name)
 					ConfigurationEditor.updateSirenName(key, name)
 				end,
+				TextColor3 = scope:Computed(function(use)
+					return if use(sirenNameWarning) then use(warningSeverity) else currentTheme.colors.text
+				end),
 			})
 		end
 
@@ -342,8 +441,15 @@ return function(baseScope: types.Scope, props: props): Fusion.Child
 				Cells = cells,
 				Children = children,
 				ChildrenHidden = scope:Computed(function(use)
-					return if use(siren.type) ~= "Modifier" then #use(siren.modifiers) == 0 else true
+					if use(siren.type) ~= "Modifier" then
+						local siren = siren :: SirensEditor.SirenHoldState
+
+						return #use(siren.modifiers) == 0
+					end
+					return true
 				end),
+				WarningMessage = warningMessage,
+				WarningMessageColor3 = warningSeverity,
 			}
 	end)
 

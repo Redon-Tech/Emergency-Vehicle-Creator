@@ -27,7 +27,7 @@ export type SirenModifierState = {
 	keybinds: Fusion.Value<{ Fusion.Value<Enum.KeyCode> }>,
 }
 
-type SirenState = SirenHoldState | SirenModifierState
+export type SirenState = SirenHoldState | SirenModifierState
 
 export type SirensState = Fusion.Value<{ SirenState }>
 
