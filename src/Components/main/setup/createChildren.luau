@@ -1,4 +1,5 @@
 --!strict
+--#selene: allow(shadowing)
 -- Redon Tech Emergency Vehicle Creator, MIT License
 
 local Fusion = require("../../../../Packages/fusion")
@@ -14,6 +15,8 @@ export type Row = {
 	Visible: Fusion.UsedAs<boolean>?,
 	BackgroundColor3: Fusion.UsedAs<Color3>?,
 	ChildrenHidden: Fusion.UsedAs<boolean>?,
+	WarningMessage: Fusion.UsedAs<string?>?,
+	WarningMessageColor3: Fusion.UsedAs<Color3>?,
 }
 export type TableProps = {
 	Columns: { Column },
@@ -48,6 +51,8 @@ export type DropdownProps<T> = {
 	Visible: Fusion.UsedAs<boolean>?,
 	Disabled: Fusion.UsedAs<boolean>?,
 	Scale: Fusion.UsedAs<number>?,
+	TextColor3: Fusion.UsedAs<Color3>?,
+	OptionOverrides: any,
 }
 
 local Layout = {}
@@ -236,13 +241,32 @@ function Layout.Table(scope: types.Scope, props: TableProps): Instance
 									},
 									if row.Heading ~= nil then label(rowScope, row.Heading, labelHeight) else {},
 									cells(rowScope, row.Cells),
+									scope:Computed(function(use)
+										local currentWarningMessage = use(row.WarningMessage)
+										return if currentWarningMessage ~= nil and currentWarningMessage ~= ""
+											then rowScope:textLabel {
+												Name = "WarningMessage",
+												Size = scope:Computed(function(use)
+													return UDim2.new(1, 0, 0, (use(labelHeight) or 25) * 0.8)
+												end),
+												BackgroundTransparency = 1,
+												Text = currentWarningMessage,
+												TextColor3 = row.WarningMessageColor3,
+												TextScaled = true,
+												MaxTextSize = 16,
+												TextXAlignment = Enum.TextXAlignment.Left,
+												FontWeight = Enum.FontWeight.Medium,
+												LayoutOrder = 2,
+											}
+											else {}
+									end),
 									if row.Children ~= nil
 										then rowScope:New("Frame") {
 											Name = "Children",
 											Size = UDim2.fromScale(1, 0),
 											AutomaticSize = Enum.AutomaticSize.Y,
 											BackgroundTransparency = 1,
-											LayoutOrder = 2,
+											LayoutOrder = 3,
 											[Fusion.Children] = Fusion.Child {
 												list(rowScope, false, spacing),
 												row.Children or {},
@@ -286,7 +310,8 @@ function Layout.Dropdown<T>(scope: types.Scope, props: DropdownProps<T>): Instan
 		end),
 		Border = 1,
 		CornerRadius = UDim.new(0, 5),
-		TextColor3 = theme.colors.text,
+		TextColor3 = props.TextColor3,
+		OptionOverrides = props.OptionOverrides,
 		TextScaled = true,
 		MaxTextSize = 20,
 		FontWeight = Enum.FontWeight.Regular,
