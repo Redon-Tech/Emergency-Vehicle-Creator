@@ -55,6 +55,7 @@ type ChassisHandler = {
 	saveEditorMetadata: (self: ChassisHandler, model: Model, data: EditorMetadata) -> (boolean, string?),
 	getSirens: (model: Instance) -> { string },
 	getBeepSounds: (model: Instance) -> { string },
+	supportsVehicleLightsOverrides: (model: Model) -> boolean,
 	defaults: ConfigurationTypes.chassisConfiguration,
 }
 
@@ -151,11 +152,10 @@ local ChassisHandler = {
 } :: ChassisHandler
 table.freeze(ChassisHandler.defaults)
 
---- Checks if the Emergency Vehicle Handler plugin is installed on the given model.
-function ChassisHandler.hasPluginInstalled(_: ChassisHandler, model: Model): (boolean, LocalScript?)
+local function getPluginsFolder(model: Model): Folder?
 	local vehicleType = VehicleHandler:isValidVehicle(model)
 	if vehicleType == false then
-		return false
+		return nil
 	end
 
 	local tune
@@ -168,9 +168,19 @@ function ChassisHandler.hasPluginInstalled(_: ChassisHandler, model: Model): (bo
 	end
 
 	if tune == nil then
-		return false
+		return nil
 	end
 	local plugins = tune:FindFirstChild("Plugins")
+	if plugins == nil or plugins:IsA("Folder") == false then
+		return nil
+	end
+
+	return plugins :: Folder
+end
+
+--- Checks if the Emergency Vehicle Handler plugin is installed on the given model.
+function ChassisHandler.hasPluginInstalled(_: ChassisHandler, model: Model): (boolean, LocalScript?)
+	local plugins = getPluginsFolder(model)
 	if plugins == nil then
 		return false
 	end
@@ -185,24 +195,7 @@ end
 --- Checks if the EVC Chassis Plugin is installed on the given model.
 --- This is a legacy plugin that was used before the Emergency Vehicle Handler plugin.
 function ChassisHandler.hasEVCChassisPluginInstalled(_: ChassisHandler, model: Model): (boolean, LocalScript?)
-	local vehicleType = VehicleHandler:isValidVehicle(model)
-	if vehicleType == false then
-		return false
-	end
-
-	local tune
-	if vehicleType == "a" or vehicleType == "ag" then
-		tune = model:FindFirstChild("A-Chassis Tune")
-	elseif vehicleType == "m" then
-		tune = model:FindFirstChild("Tuner")
-	elseif vehicleType == "mg" then
-		tune = model:FindFirstChild("MG-Chassis Tune")
-	end
-
-	if tune == nil then
-		return false
-	end
-	local plugins = tune:FindFirstChild("Plugins")
+	local plugins = getPluginsFolder(model)
 	if plugins == nil then
 		return false
 	end
@@ -236,24 +229,7 @@ type oldSiren =
 --- Installs the Emergency Vehicle Handler plugin on the given model.
 --- This will convert any old EVC Chassis Plugin data to the new format.
 function ChassisHandler.installPlugin(self: ChassisHandler, model: Model): boolean
-	local vehicleType = VehicleHandler:isValidVehicle(model)
-	if vehicleType == false then
-		return false
-	end
-
-	local tune
-	if vehicleType == "a" or vehicleType == "ag" then
-		tune = model:FindFirstChild("A-Chassis Tune")
-	elseif vehicleType == "m" then
-		tune = model:FindFirstChild("Tuner")
-	elseif vehicleType == "mg" then
-		tune = model:FindFirstChild("MG-Chassis Tune")
-	end
-
-	if tune == nil then
-		return false
-	end
-	local plugins = tune:FindFirstChild("Plugins")
+	local plugins = getPluginsFolder(model)
 	if plugins == nil then
 		return false
 	end
@@ -773,6 +749,70 @@ function ChassisHandler.getBeepSounds(model: Instance): { string }
 		end
 	end
 	return SimilarityChecker.sortStringsBySimilarity(sounds, { "beep", "beep", "click" })
+end
+
+type hierarchy = { [string]: hierarchy | boolean }
+
+local function checkForValidHierarchy(parent: Instance, children: hierarchy): boolean
+	for name, subChildren in children do
+		local child = parent:FindFirstChild(name)
+		if not child then
+			return false
+		end
+		if type(subChildren) == "table" then
+			if not checkForValidHierarchy(child, subChildren) then
+				return false
+			end
+		end
+	end
+
+	return true
+end
+
+--- Checks if the given model supports vehicle lights overrides. This is not 100% accurate, it's for warning the user only.
+function ChassisHandler.supportsVehicleLightsOverrides(model: Model): boolean
+	local plugins = getPluginsFolder(model)
+	if plugins == nil then
+		return false
+	end
+
+	local validTrees: { hierarchy } = {
+		-- Epic Lights
+		{
+			LIGHTS = {
+				Values = {
+					Lights = true,
+					Indicators = {
+						Left = true,
+						Right = true,
+						Hazard = true,
+					},
+				},
+			},
+		},
+		-- Smeers Lights
+		{
+			Body = {
+				Lights = {
+					-- Check only for left and right since not all smeers lights are created equal
+					Left = {
+						on = true,
+					},
+					Right = {
+						on = true,
+					},
+				},
+			},
+		},
+	}
+
+	for _, tree in validTrees do
+		if checkForValidHierarchy(model, tree) then
+			return true
+		end
+	end
+
+	return false
 end
 
 return ChassisHandler

@@ -1,9 +1,11 @@
 -- Redon Tech Emergency Vehicle Creator, MIT License
 
--- version format: minor.{if rc then 1 else 0}patch
 local types = require("@self/modules/types")
 local ConfigurationTypes = require("@self/modules/configurationTypes")
 local ConfigurationUpdater = require("@self/modules/ConfigurationUpdater")
+local VehicleLightsHandler = require("@self/lib/VehicleLightsHandler")
+
+-- version format: minor.{if rc then 1 else 0}patch
 local configuration = script.Parent.configuration
 local configurationModule = configuration:WaitForChild("handlerConfiguration")
 local handlerConfiguration = (require :: any)(configurationModule) :: types.configuration
@@ -411,6 +413,8 @@ local function load()
 		end
 	end
 
+	VehicleLightsHandler.init(car)
+
 	car:AddTag("EVHVehicle")
 	initialized = true
 end
@@ -600,6 +604,18 @@ local vehicleState = {
 	Brake = 0,
 	Gear = 0,
 }
+
+VehicleLightsHandler:onTurnSignal(function(signalName: string, state: boolean)
+	if signalName == "Left" then
+		handleOverride("Left Signal", state)
+	elseif signalName == "Right" then
+		handleOverride("Right Signal", state)
+	end
+end)
+
+VehicleLightsHandler:onHeadlight(function(state: boolean)
+	handleOverride("Headlights", state)
+end)
 
 script.Parent.OnServerEvent:Connect(function(player: Player, type: string, ...)
 	if initialized == false then

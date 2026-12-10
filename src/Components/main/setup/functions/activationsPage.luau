@@ -351,6 +351,9 @@ return function(baseScope: types.Scope, props: props)
 				})
 			end
 
+			local warningMessage = scope:Value(nil)
+			local warningSeverity = scope:Value(currentTheme.colors.yellow)
+
 			local activationType = use(value.type)
 			if activationType == "Standard" then
 				local activation = value :: FunctionsEditor.StandardActivationState
@@ -402,16 +405,70 @@ return function(baseScope: types.Scope, props: props)
 				end
 			elseif activationType == "Override" then
 				local activation = value :: FunctionsEditor.OverrideActivationState
+
+				local modeWarning = scope:Value(false)
+				local vehicleSupportsLightOverrides = scope:Computed(function(use)
+					local currentVehicle = use(props.CurrentVehicle)
+					if currentVehicle == nil or typeof(currentVehicle) ~= "Instance" then
+						return false
+					end
+					return ChassisHandler.supportsVehicleLightsOverrides(currentVehicle)
+				end)
+				scope:Observer(activation.mode):onBind(function()
+					local currentMode = scope.peek(activation.mode)
+
+					if
+						(currentMode == "Left Signal" or currentMode == "Right Signal" or currentMode == "Headlights")
+						and not scope.peek(vehicleSupportsLightOverrides)
+					then
+						warningMessage:set("⚠ Unable to determine if your vehicle supports this override mode.")
+						warningSeverity:set(currentTheme.colors.yellow)
+						modeWarning:set(true)
+					else
+						warningMessage:set(nil)
+						modeWarning:set(false)
+					end
+				end)
+
 				field(
 					"Mode",
 					createChildren.Dropdown<<types.OverrideActivationModes>>(scope, {
 						Scale = scale,
 						Selected = activation.mode,
-						Options = { "Siren Override", "Park", "Brake", "Reverse" } :: { types.OverrideActivationModes },
+						Options = {
+							"Siren Override",
+							"Park",
+							"Brake",
+							"Reverse",
+							"Left Signal",
+							"Right Signal",
+							"Headlights",
+						} :: { types.OverrideActivationModes },
 						Height = 50,
 						OnSelect = function(mode: types.OverrideActivationModes)
 							ConfigurationEditor.updateOverrideActivationMode(selectedFunction, key, mode)
 						end,
+						TextColor3 = scope:Computed(function(use)
+							return if use(modeWarning) then currentTheme.colors.yellow else currentTheme.colors.text
+						end),
+						OptionOverrides = scope:Computed(function(use)
+							local base = {
+								[1] = { TextColor3 = currentTheme.colors.text },
+								[2] = { TextColor3 = currentTheme.colors.text },
+								[3] = { TextColor3 = currentTheme.colors.text },
+								[4] = { TextColor3 = currentTheme.colors.text },
+								[5] = { TextColor3 = currentTheme.colors.text },
+								[6] = { TextColor3 = currentTheme.colors.text },
+								[7] = { TextColor3 = currentTheme.colors.text },
+							}
+							if not use(vehicleSupportsLightOverrides) then
+								base[5].TextColor3 = currentTheme.colors.yellow
+								base[6].TextColor3 = currentTheme.colors.yellow
+								base[7].TextColor3 = currentTheme.colors.yellow
+							end
+
+							return base
+						end),
 					}),
 					250
 				)
@@ -493,6 +550,8 @@ return function(baseScope: types.Scope, props: props)
 			return key,
 				{
 					BackgroundColor3 = if key % 2 == 0 then currentTheme.colors.mantle else currentTheme.colors.crust,
+					WarningMessage = warningMessage,
+					WarningMessageColor3 = warningSeverity,
 					Cells = {
 						type = createChildren.Field(scope, {
 							Scale = scale,

@@ -125,7 +125,14 @@ export type patternData<Flasher, Fader, Rotator> = {
 export type pattern = patternData<flasherSection, faderSection, rotatorSection>
 
 export type StandardActivationModes = "Cycle" | "Set Pattern"
-export type OverrideActivationModes = "Siren Override" | "Park" | "Brake" | "Reverse"
+export type OverrideActivationModes =
+	"Siren Override"
+	| "Park"
+	| "Brake"
+	| "Reverse"
+	| "Left Signal"
+	| "Right Signal"
+	| "Headlights"
 export type AGEventActivationModes = "Stages" | "Traffic Advisor" | "Scene" | "Ally Left" | "Ally Right" | "Rear Scene"
 
 export type activation =
