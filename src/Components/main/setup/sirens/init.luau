@@ -232,7 +232,11 @@ return function(baseScope: types.Scope, props: props): Fusion.Child
 					ConfigurationEditor.addModifier(key)
 				end,
 			})
-			children = {
+			children = Fusion.Child {
+				scope:New("UIPadding") {
+					PaddingLeft = scope:UDim(0, 30),
+				},
+
 				createChildren.Table(scope, {
 					Scale = scale,
 					Padding = 0,
