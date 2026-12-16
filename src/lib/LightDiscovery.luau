@@ -286,7 +286,6 @@ function LightDiscovery.scan(
 	LightDiscovery.sort(all)
 	LightDiscovery.sort(suggested, scores)
 	LightDiscovery.sort(pending, scores)
-	print(suggested)
 
 	return { all = all, suggested = suggested, pending = pending, configured = configured }
 end
