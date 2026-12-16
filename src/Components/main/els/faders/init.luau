@@ -54,6 +54,7 @@ return function(baseScope: types.Scope, props: props): Fusion.Child
 				partColor = use(color.partColor),
 				lightColor = use(color.lightColor),
 				lightoColor = use(color.lightoColor),
+				emissiveColor = use(color.emissiveColor),
 			})
 		end
 		return result
