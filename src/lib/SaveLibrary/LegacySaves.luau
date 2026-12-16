@@ -17,7 +17,7 @@ local function enumValue(enumType: Enum, value: any): any
 	return (enumType :: any)[name]
 end
 
-local function patternFromV2(value: any): any
+local function patternFromV2(value: any): types.pattern
 	assert(
 		type(value) == "table"
 			and type(value.elsCreator) == "table"
@@ -25,7 +25,8 @@ local function patternFromV2(value: any): any
 			and type(value.rotators) == "table",
 		"Invalid V2 save"
 	)
-	local pattern = { flashers = {}, faders = {}, rotators = {} }
+	local pattern =
+		{ flashers = {}, faders = {}, rotators = {}, patternSettings = { flashersStop = false } } :: types.pattern
 	for _, section in value.elsCreator do
 		local flasher = { waitTime = section.WaitTime, rowCount = 0, columns = {} }
 		for _, column in section.Columns do
@@ -43,7 +44,7 @@ local function patternFromV2(value: any): any
 		if section.Name == nil or section.Tweens == nil then
 			continue
 		end
-		local fader = { lightName = section.Name, data = {} }
+		local fader = { lightName = section.Name, data = {} } :: types.faderSection
 		for _, tween in section.Tweens do
 			if
 				tween.EasingDirection == nil
@@ -79,7 +80,7 @@ local function patternFromV2(value: any): any
 		if section.Name == nil or section.Angles == nil then
 			continue
 		end
-		local rotator = { lightName = section.Name, data = {} }
+		local rotator = { lightName = section.Name, data = {} } :: types.rotatorSection
 		for _, angle in section.Angles do
 			if angle.Angle == nil or angle.Color == nil or angle.Velocity == nil then
 				continue
@@ -96,7 +97,7 @@ local function patternFromV2(value: any): any
 	return pattern
 end
 
-local function patternFromV3(value: any): any
+local function patternFromV3(value: any): types.pattern
 	assert(
 		type(value) == "table"
 			and type(value.flashers) == "table"
@@ -104,7 +105,8 @@ local function patternFromV3(value: any): any
 			and type(value.rotators) == "table",
 		"Invalid V3 pattern"
 	)
-	local pattern = { flashers = {}, faders = {}, rotators = {} }
+	local pattern =
+		{ flashers = {}, faders = {}, rotators = {}, patternSettings = { flashersStop = false } } :: types.pattern
 	for _, section in value.flashers do
 		local flasher = {
 			waitTime = section.waitTime or 0.1,
