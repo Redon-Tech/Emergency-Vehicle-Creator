@@ -561,6 +561,10 @@ local function vehicleFunctionUpdate(vehicle: Instance, functionName: string, fu
 	if vehicleData == nil then
 		return
 	end
+	local lastActivePattern = vehicleData.activePatterns[functionId]
+	if lastActivePattern ~= nil and lastActivePattern.patternId == patternId then
+		return
+	end
 	local currentFunction = vehicleData.configuration.functions[functionId]
 	vehicleData.activePatterns[functionId] = currentFunction.patterns[patternId]
 
@@ -568,11 +572,6 @@ local function vehicleFunctionUpdate(vehicle: Instance, functionName: string, fu
 		if i == patternId then
 			continue
 		end
-		local runningId = table.find(runningPatterns, pattern)
-		if runningId == nil then
-			continue
-		end
-		table.remove(runningPatterns, runningId)
 
 		for _, flasher in pattern.flashers do
 			for _, columns in flasher.columns do
@@ -588,6 +587,12 @@ local function vehicleFunctionUpdate(vehicle: Instance, functionName: string, fu
 		for _, rotator in pattern.rotators do
 			updateLightRunningFunction(vehicle, rotator.lightName, functionId, false)
 			table.insert(rotators.returnToZero, { vehicle = vehicle, section = rotator })
+		end
+	end
+
+	for _, pattern in runningPatterns do
+		if pattern.vehicle == vehicle and pattern.functionId == functionId then
+			table.remove(runningPatterns, table.find(runningPatterns, pattern))
 		end
 	end
 
@@ -630,7 +635,6 @@ local function vehicleFunctionUpdate(vehicle: Instance, functionName: string, fu
 
 		table.insert(runningPatterns, pattern)
 		bindToRender()
-		-- flashers.addPattern(pattern)
 	end
 end
 
@@ -836,9 +840,10 @@ local function vehicleAdded(vehicle: Instance)
 				end)
 			)
 			for functionId, functionData in vehicleData.configuration.functions do
-				for _, pattern in functionData.patterns do
+				for patternId, pattern in functionData.patterns do
 					pattern.vehicle = vehicle
 					pattern.functionId = functionId
+					pattern.patternId = patternId
 				end
 
 				table.insert(

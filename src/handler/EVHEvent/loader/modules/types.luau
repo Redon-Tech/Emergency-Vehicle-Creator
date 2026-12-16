@@ -55,6 +55,7 @@ export type pattern = ConfigurationTypes.patternData<flasherSection, faderSectio
 	vehicle: Instance,
 	functionId: number,
 	patternTime: number,
+	patternId: number,
 }
 export type selectedPattern = { functionId: number, patternId: number, pattern: pattern }
 export type activation = ConfigurationTypes.activation
