@@ -24,8 +24,7 @@ return function(car: Instance, callbacks: Types.Callbacks)
 	end
 
 	registerLight(Values:FindFirstChild("Lights"), function(state)
-		print(state)
-		callbacks.Headlight(state > 0)
+		callbacks.Headlight(if typeof(state) == "number" then state > 0 else state)
 	end)
 
 	local Indicators = Values:FindFirstChild("Indicators")
