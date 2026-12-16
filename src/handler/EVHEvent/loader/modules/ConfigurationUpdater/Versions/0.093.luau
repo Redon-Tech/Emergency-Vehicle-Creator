@@ -26,6 +26,13 @@ function V0_093.update(data: any)
 				}
 			end
 		end
+
+		for _, activation in pairs(func.activations) do
+			if activation.type == "Conditional" then
+				-- Conditionals weren't avaliable but technically typed, so someone could have put them in the configuration.
+				table.remove(func.activations, table.find(func.activations, activation))
+			end
+		end
 	end
 
 	if configuration.lightConfiguration.shouldChangeEmissives == nil then

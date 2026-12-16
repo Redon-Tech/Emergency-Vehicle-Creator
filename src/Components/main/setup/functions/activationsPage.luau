@@ -14,8 +14,9 @@ local controls = require("../controls")
 local ChassisHandler = require("../../../../lib/ChassisHandler")
 local addLightsPopup = require("../../els/flashers/addLightsPopup")
 local VehicleHandler = require("../../../../lib/VehicleHandler")
+local conditionalRow = require("./conditionalRow")
 
-type ActivationType = "Standard" | "Default" | "Override" | "AG-Event"
+type ActivationType = "Standard" | "Default" | "Override" | "Conditional" | "AG-Event"
 
 local function addButton(
 	scope: types.Scope,
@@ -62,7 +63,7 @@ local SPRING_DAMPING = 0.75
 	Creates the activations page for the functions page
 ]]
 return function(baseScope: types.Scope, props: props)
-	local scope = baseScope:innerScope { addLightsPopup = addLightsPopup }
+	local scope = baseScope:innerScope { addLightsPopup = addLightsPopup, conditionalRow = conditionalRow }
 	local currentTheme = RedonUI.theme.theme:now()
 	local activationsLoadMenu: Instance? = nil
 	local patternsLoadMenu: Instance? = nil
@@ -115,7 +116,7 @@ return function(baseScope: types.Scope, props: props)
 	end)
 
 	local activationTypes = scope:Computed(function(use): { ActivationType }
-		local options: { ActivationType } = { "Standard", "Default", "Override" }
+		local options: { ActivationType } = { "Standard", "Default", "Override", "Conditional" }
 		local vehicle = use(props.CurrentVehicle)
 		if typeof(vehicle) == "Instance" then
 			local vehicleType = VehicleHandler:isValidVehicle(vehicle)
@@ -326,7 +327,7 @@ return function(baseScope: types.Scope, props: props)
 
 	local activationRows = scope:ForPairs(
 		currentActivations,
-		function(use, scope: types.Scope, key, value): (number, createChildren.Row)
+		function(use, scope: typeof(scope), key, value): (number, createChildren.Row)
 			local activationsSaveMenu: Instance? = nil
 			local selectedFunction = use(props.selectedFunction)
 			if selectedFunction == nil then
@@ -619,6 +620,21 @@ return function(baseScope: types.Scope, props: props)
 					}),
 					250
 				)
+			elseif activationType == "Conditional" then
+				field(
+					"",
+					controls.button(scope, {
+						Scale = scale,
+						Value = "Add Else If",
+						OnChange = function()
+							ConfigurationEditor.updateConditionalActivation.addConditionalExpression(
+								selectedFunction,
+								key
+							)
+						end,
+					}),
+					250
+				)
 			end
 
 			return key,
@@ -725,6 +741,18 @@ return function(baseScope: types.Scope, props: props)
 							}),
 						}),
 					},
+					Children = if activationType == "Conditional"
+						then {
+							scope:conditionalRow {
+								selectedFunction = selectedFunction,
+								key = key,
+								activation = value :: FunctionsEditor.ConditionalActivationState,
+								scale = scale,
+								dependentFunctions = dependentFunctions,
+								sirenNames = sirenNames,
+							},
+						}
+						else nil,
 				}
 		end
 	)

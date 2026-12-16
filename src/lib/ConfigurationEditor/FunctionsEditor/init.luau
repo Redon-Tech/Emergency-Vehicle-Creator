@@ -7,6 +7,7 @@ local Fusion = require("../../../Packages/fusion")
 local FlashersEditor = require("@self/FlashersEditor")
 local FadersEditor = require("@self/FadersEditor")
 local RotatorsEditor = require("@self/RotatorsEditor")
+local ConditionalActivationEditor = require("@self/ConditionalActivationEditor")
 
 export type StandardActivationState = {
 	type: Fusion.Value<"Standard">,
@@ -33,11 +34,14 @@ export type AGEventActivationState = {
 	mode: Fusion.Value<types.AGEventActivationModes>,
 }
 
+export type ConditionalActivationState = ConditionalActivationEditor.ConditionalActivationState
+
 export type ActivationState =
 	StandardActivationState
 	| DefaultActivationState
 	| OverrideActivationState
 	| AGEventActivationState
+	| ConditionalActivationState
 
 export type PatternState = {
 	flashers: FlashersEditor.FlashersState,
@@ -108,6 +112,8 @@ local function activationTypeToState(scope: types.Scope, activation: types.activ
 			type = scope:Value<<"AG-Event">>("AG-Event"),
 			mode = scope:Value(activation.mode),
 		}
+	elseif activation.type == "Conditional" then
+		return ConditionalActivationEditor.toState(scope, activation)
 	end
 
 	error(`Unknown activation type: {activation.type}`)
@@ -210,6 +216,8 @@ function FunctionsEditor.fromState(scope: types.Scope, state: FunctionsState): {
 					type = "AG-Event",
 					mode = scope.peek<<types.AGEventActivationModes>>((activationState :: AGEventActivationState).mode),
 				}
+			elseif scope.peek(activationState.type) == "Conditional" then
+				activation = ConditionalActivationEditor.fromState(scope, activationState :: ConditionalActivationState)
 			else
 				log.error(`Unknown activation type: {scope.peek(activationState.type)}`)
 			end
@@ -358,7 +366,7 @@ function FunctionsEditor.createActions(getContext: () -> (types.Scope, Functions
 	function actions.updateActivationType(
 		functionIndex: number,
 		activationIndex: number,
-		newType: "Standard" | "Default" | "Override" | "AG-Event"
+		newType: "Standard" | "Default" | "Override" | "AG-Event" | "Conditional"
 	)
 		local scope = getContext()
 		local activation = getActivation(functionIndex, activationIndex)
@@ -399,6 +407,8 @@ function FunctionsEditor.createActions(getContext: () -> (types.Scope, Functions
 				type = scope:Value<<"AG-Event">>("AG-Event"),
 				mode = scope:Value<<"Stages">>("Stages"),
 			}
+		elseif newType == "Conditional" then
+			newActivation = ConditionalActivationEditor.createDefaultConditionalActivation(scope)
 		else
 			log.warn(`FunctionsEditor.updateActivationType: Unknown activation type {newType}`)
 			return
@@ -569,6 +579,22 @@ function FunctionsEditor.createActions(getContext: () -> (types.Scope, Functions
 		(activation :: AGEventActivationState).mode:set(newMode)
 		UIState.unsavedChanges:set(true)
 	end
+
+	--[[
+		Conditional Activation
+	]]
+	actions.updateConditionalActivation = ConditionalActivationEditor.createActions(
+		function(functionIndex: number, activationIndex: number)
+			local scope = getContext()
+			local activation = getActivation(functionIndex, activationIndex)
+			if scope.peek(activation.type) ~= "Conditional" then
+				error(
+					`FunctionsEditor.updateConditionalActivation: Activation at index {activationIndex} for function {functionIndex} is not a Conditional activation`
+				)
+			end
+			return scope, activation :: ConditionalActivationState
+		end
+	)
 
 	--[[
 		Patterns

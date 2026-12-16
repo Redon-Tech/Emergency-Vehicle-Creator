@@ -125,50 +125,79 @@ export type patternData<Flasher, Fader, Rotator> = {
 export type pattern = patternData<flasherSection, faderSection, rotatorSection>
 
 export type StandardActivationModes = "Cycle" | "Set Pattern"
-export type OverrideActivationModes =
-	"Siren Override"
-	| "Park"
-	| "Brake"
-	| "Reverse"
-	| "Left Signal"
-	| "Right Signal"
-	| "Headlights"
+export type BaseOverrideActivationModes = "Park" | "Brake" | "Reverse" | "Left Signal" | "Right Signal" | "Headlights"
+export type OverrideActivationModes = "Siren Override" | BaseOverrideActivationModes
 export type AGEventActivationModes = "Stages" | "Traffic Advisor" | "Scene" | "Ally Left" | "Ally Right" | "Rear Scene"
 
-export type activation =
+export type BooleanExpressionType = "Keybind" | "Override" | "Function" | "Siren" | "Clock Time" | "AG-Event"
+export type BooleanExpression =
 	{
-		type: "Standard",
-		mode: StandardActivationModes,
-		pattern: number,
+		type: "Keybind",
 		keybinds: { Enum.KeyCode },
 	}
 	| {
-		type: "Default",
-		pattern: number,
+		type: "Override",
+		mode: BaseOverrideActivationModes,
 	}
 	| {
-		type: "Override",
-		mode: OverrideActivationModes,
-		siren: string?,
+		type: "Function",
 		dependentFunction: string,
 		dependentPattern: number,
 	}
 	| {
-		type: "Conditional",
-		mode: "Always Active" | "Keybind" | "Function" | "Siren",
-		conditions: {
-			{
-				type: "Function",
-				mode: "Is" | "Is Not",
-				dependentFunction: string,
-				dependentPattern: number,
-			}
-		},
+		type: "Siren",
+		siren: string,
+	}
+	| {
+		type: "Clock Time",
+		time: number,
 	}
 	| {
 		type: "AG-Event",
 		mode: AGEventActivationModes,
+		state: number,
 	}
+export type ComparisonOperator = "Is" | "Is Not" | "Greater Than" | "Less Than"
+export type Condition = {
+	logicalOperator: "And" | "Or",
+	comparisonOperator: ComparisonOperator,
+	booleanExpression: BooleanExpression,
+}
+export type ConditionAction = {
+	type: StandardActivationModes,
+	pattern: number,
+}
+
+export type ConditionalExpression = {
+	conditions: { Condition },
+	action: ConditionAction,
+}
+
+export type ConditionalActivation = {
+	type: "Conditional",
+	mode: never,
+	conditionalExpressions: { ConditionalExpression },
+	falsyAction: ConditionAction,
+}
+
+export type activation = {
+	type: "Standard",
+	mode: StandardActivationModes,
+	pattern: number,
+	keybinds: { Enum.KeyCode },
+} | {
+	type: "Default",
+	pattern: number,
+} | {
+	type: "Override",
+	mode: OverrideActivationModes,
+	siren: string?,
+	dependentFunction: string,
+	dependentPattern: number,
+} | ConditionalActivation | {
+	type: "AG-Event",
+	mode: AGEventActivationModes,
+}
 
 export type functionData<Pattern> = {
 	weight: number,

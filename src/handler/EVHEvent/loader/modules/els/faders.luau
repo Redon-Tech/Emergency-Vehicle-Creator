@@ -191,7 +191,7 @@ function faders.flash(
 
 	local isOn = color ~= 0
 	local wasReturning = current ~= nil and current.state == "Returning"
-	if not isOn and (not current or wasReturning) then
+	if (not isOn and light.currentState == 0) and (not current or wasReturning) then
 		if current then
 			faders.clear(light)
 		end

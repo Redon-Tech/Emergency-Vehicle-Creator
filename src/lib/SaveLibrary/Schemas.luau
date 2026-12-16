@@ -127,6 +127,45 @@ local pattern = typed.table({
 	patternSettings = patternSettings,
 	lightFlashSettings = lightFlashSettings,
 }, { strict = true })
+
+local BooleanExpression = union({
+	Keybind = typed.table({ type = literals({ "Keybind" }), keybinds = keybinds }, { strict = true }),
+	Override = typed.table({
+		type = literals({ "Override" }),
+		mode = literals({ "Park", "Brake", "Reverse", "Left Signal", "Right Signal", "Headlights" }),
+	}, { strict = true }),
+	Function = typed.table({
+		type = literals({ "Function" }),
+		dependentFunction = text,
+		dependentPattern = integer,
+	}, { strict = true }),
+	Siren = typed.table({
+		type = literals({ "Siren" }),
+		dependentSirenName = text,
+	}, { strict = true }),
+	ClockTime = typed.table({
+		type = literals({ "Clock Time" }),
+		time = nonnegative,
+	}, { strict = true }),
+	["AG-Event"] = typed.table({
+		type = literals({ "AG-Event" }),
+		mode = literals({ "Stages", "Traffic Advisor", "Scene", "Ally Left", "Ally Right", "Rear Scene" }),
+	}, { strict = true }),
+})
+local Condition = typed.table({
+	logicalOperator = literals({ "And", "Or" }),
+	comparisonOperator = literals({ "Is", "Is Not", "Greater Than", "Less Than" }),
+	booleanExpression = BooleanExpression,
+}, { strict = true })
+local ConditionAction = typed.table({
+	type = literals({ "Set Pattern", "Cycle" }),
+	pattern = integer,
+}, { strict = true })
+local ConditionalExpression = typed.table({
+	conditions = denseArray(Condition),
+	action = ConditionAction,
+}, { strict = true })
+
 local activation = union({
 	Standard = typed.table({
 		type = literals({ "Standard" }),
@@ -137,7 +176,7 @@ local activation = union({
 	Default = typed.table({ type = literals({ "Default" }), pattern = integer }, { strict = true }),
 	Override = typed.table({
 		type = literals({ "Override" }),
-		mode = literals({ "Siren Override", "Park", "Brake", "Reverse" }),
+		mode = literals({ "Siren Override", "Park", "Brake", "Reverse", "Left Signal", "Right Signal", "Headlights" }),
 		dependentFunction = text,
 		dependentPattern = integer,
 		siren = typed.optional(text),
@@ -148,13 +187,8 @@ local activation = union({
 	}, { strict = true }),
 	Conditional = typed.table({
 		type = literals({ "Conditional" }),
-		mode = literals({ "Always Active", "Keybind", "Function", "Siren" }),
-		conditions = denseArray(typed.table({
-			type = literals({ "Function" }),
-			mode = literals({ "Is", "Is Not" }),
-			dependentFunction = text,
-			dependentPattern = integer,
-		}, { strict = true })),
+		conditionalExpressions = denseArray(ConditionalExpression),
+		falsyAction = ConditionAction,
 	}, { strict = true }),
 })
 local func = typed.table(
@@ -181,10 +215,13 @@ local siren = union({
 	Modifier = typed.table({ name = text, type = literals({ "Modifier" }), keybinds = keybinds }, { strict = true }),
 })
 local colorValue = typed.is<<Color3>>("Color3")
-local color = typed.table(
-	{ name = text, partColor = colorValue, lightColor = colorValue, lightoColor = colorValue },
-	{ strict = true }
-)
+local color = typed.table({
+	name = text,
+	partColor = colorValue,
+	lightColor = colorValue,
+	lightoColor = colorValue,
+	emissiveColor = colorValue,
+}, { strict = true })
 local lightGroup = typed.table({ name = text, lights = denseArray(text) }, { strict = true })
 local handlerConfiguration = typed.table({
 	version = finite,
@@ -200,6 +237,7 @@ local handlerConfiguration = typed.table({
 		shouldChangeNeons = boolean,
 		shouldChangeLights = boolean,
 		shouldChangeLightos = boolean,
+		shouldChangeEmissives = boolean,
 		shouldChangeParticleEmitters = boolean,
 		partTransparency = finite,
 	}, { strict = true }),

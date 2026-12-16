@@ -4,6 +4,7 @@ local types = require("@self/modules/types")
 local ConfigurationTypes = require("@self/modules/configurationTypes")
 local ConfigurationUpdater = require("@self/modules/ConfigurationUpdater")
 local VehicleLightsHandler = require("@self/lib/VehicleLightsHandler")
+local ConditionalHandler = require("@self/lib/ConditionalHandler")
 
 -- version format: minor.{if rc then 1 else 0}patch
 local configuration = script.Parent.configuration
@@ -166,7 +167,7 @@ local function load()
 		if siren.keybinds == nil or siren.name == nil or siren.type == nil then
 			continue
 		end
-		table.insert(sirenNames, i, siren.name)
+		table.insert(sirenNames, siren.name)
 		for _, keybind in siren.keybinds :: { Enum.KeyCode } do
 			if keybind == Enum.KeyCode.None then
 				continue
@@ -186,6 +187,7 @@ local function load()
 		end
 	end
 
+	local conditionalActivations: { ConditionalHandler.ConditionalActivationWithFunctionName } = {}
 	local possibleLights = {}
 	local possibleRotators = {}
 	for functionId, currentFunction in functions do
@@ -207,6 +209,8 @@ local function load()
 				car:SetAttribute(currentFunction.name, 0)
 				return
 			end
+
+			ConditionalHandler.onFunctionChange(currentFunction.name, currentPatternId)
 		end)
 
 		for _, activation in currentFunction.activations do
@@ -251,6 +255,23 @@ local function load()
 				end)
 			elseif activation.type == "Default" and activation.pattern ~= nil then
 				car:SetAttribute(currentFunction.name, activation.pattern)
+			elseif activation.type == "Conditional" then
+				for _, conditionalExpression in activation.conditionalExpressions do
+					for _, condition in conditionalExpression.conditions do
+						if condition.booleanExpression.type == "Function" then
+							condition.booleanExpression.dependentFunction =
+								condition.booleanExpression.dependentFunction:gsub("[^%a%d]", "")
+						end
+					end
+				end
+				local conditionalActivation: ConditionalHandler.ConditionalActivationWithFunctionName = {
+					functionName = currentFunction.name,
+					type = activation.type,
+					mode = activation.mode,
+					conditionalExpressions = activation.conditionalExpressions,
+					falsyAction = activation.falsyAction,
+				}
+				table.insert(conditionalActivations, conditionalActivation)
 			end
 		end
 
@@ -382,6 +403,11 @@ local function load()
 								end
 							end
 						end
+
+						ConditionalHandler.onAGEventChange(
+							"Stages",
+							if ELSRunning.Value then PatternNumber.Value + 1 else 0
+						)
 					end
 					ELSRunning:GetPropertyChangedSignal("Value"):Connect(AGELSChange)
 					PatternNumber:GetPropertyChangedSignal("Value"):Connect(AGELSChange)
@@ -404,6 +430,11 @@ local function load()
 								end
 							end
 						end
+
+						ConditionalHandler.onAGEventChange(
+							"Traffic Advisor",
+							if TARunning.Value then TAPatternNumber.Value + 1 else 0
+						)
 					end
 					TARunning:GetPropertyChangedSignal("Value"):Connect(AGTAChange)
 					TAPatternNumber:GetPropertyChangedSignal("Value"):Connect(AGTAChange)
@@ -414,6 +445,7 @@ local function load()
 	end
 
 	VehicleLightsHandler.init(car)
+	ConditionalHandler.init(car, conditionalActivations)
 
 	car:AddTag("EVHVehicle")
 	initialized = true
@@ -572,6 +604,8 @@ changeSiren = function(siren: types.siren, state: boolean)
 			end
 		end
 	end
+
+	ConditionalHandler.onSirenChange(siren.name, state)
 end
 
 local function playBeep()
@@ -595,6 +629,10 @@ local function handleOverride(activationMode: ConfigurationTypes.OverrideActivat
 				end
 			end
 		end
+	end
+
+	if activationMode ~= "Siren Override" then
+		ConditionalHandler.onOverrideChange(activationMode, state)
 	end
 end
 --HACK: Scuffed interlocking for park gear support for AC 1.7, really should refactor the override handling
@@ -677,6 +715,13 @@ script.Parent.OnServerEvent:Connect(function(player: Player, type: string, ...)
 					accepted = true
 				end
 			end
+
+			for keybind, _ in ConditionalHandler.keybindExpressions do
+				if keybind == KeyCode then
+					ConditionalHandler.onInput(KeyCode)
+					accepted = true
+				end
+			end
 			if accepted then
 				playBeep()
 			end
@@ -733,12 +778,16 @@ script.Parent.OnServerEvent:Connect(function(player: Player, type: string, ...)
 				if activation.type == "AG-Event" then
 					if activation.mode == "Scene" then
 						car:SetAttribute(currentFunction.name, if Scene then 1 else 0)
+						ConditionalHandler.onAGEventChange(activation.mode, if Scene then 1 else 0)
 					elseif activation.mode == "Ally Left" then
 						car:SetAttribute(currentFunction.name, if AllyLeft then 1 else 0)
+						ConditionalHandler.onAGEventChange(activation.mode, if AllyLeft then 1 else 0)
 					elseif activation.mode == "Ally Right" then
 						car:SetAttribute(currentFunction.name, if AllyRight then 1 else 0)
+						ConditionalHandler.onAGEventChange(activation.mode, if AllyRight then 1 else 0)
 					elseif activation.mode == "Rear Scene" then
 						car:SetAttribute(currentFunction.name, if RearScene then 1 else 0)
+						ConditionalHandler.onAGEventChange(activation.mode, if RearScene then 1 else 0)
 					end
 				end
 			end
