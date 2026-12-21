@@ -1,0 +1,1 @@
+pesde x pesde/rojo -- build --output "$HOME/Documents/Roblox/Plugins/Emergency-Vehicle-Creator-v3.rbxmx"
