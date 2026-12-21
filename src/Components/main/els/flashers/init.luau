@@ -15,9 +15,11 @@ local SettingsHandler = require("../../../lib/SettingsHandler")
 
 local sectionsComponent = require("@self/sections")
 local patternSettingsPopup = require("@self/patternSettingsPopup")
+local addLightsPopup = require("@self/addLightsPopup")
 local components = {
 	patternSettingsPopup = patternSettingsPopup,
 	sectionsComponent = sectionsComponent,
+	addLightsPopup = addLightsPopup,
 }
 
 type props = {
@@ -167,14 +169,49 @@ return function(baseScope: types.Scope, props: props): Fusion.Child
 		end
 		local unpause = temporarlyPause()
 		local index = atPoint or #scope.peek(sections) + 1
-		ConfigurationEditor.addFlasherSection(
-			selected.functionId,
-			selected.patternId,
-			{ waitTime = 0.05, rowCount = 10, columns = { { lightName = "Light 1", rows = table.create(10, 0) } } },
-			index
-		)
 
-		unpause()
+		local vehicle = scope.peek(props.CurrentVehicle)
+		local configuration = ConfigurationEditor.toConfiguration()
+		local names = {}
+		if typeof(vehicle) == "Instance" and configuration then
+			local metadata = ChassisHandler:getEditorMetadata(vehicle)
+			names = ChassisHandler.getLights(configuration, vehicle, metadata)
+		end
+
+		local currentPattern = scope.peek(pattern)
+		if currentPattern ~= nil then
+			for _, section in scope.peek(currentPattern.flashers) do
+				for _, column in scope.peek(section.columns) do
+					local nameIndex = table.find(names, scope.peek(column.lightName))
+					if nameIndex ~= nil then
+						table.remove(names, nameIndex)
+					end
+				end
+			end
+		end
+
+		popup:customPopup(
+			scope,
+			scope:addLightsPopup {
+				Names = names,
+				OnConfirm = function(lights: { string })
+					local columns: { types.flasherColumn } = {}
+					for _, name in lights do
+						table.insert(columns, { lightName = name, rows = table.create(10, 0) })
+					end
+
+					if #columns > 0 then
+						ConfigurationEditor.addFlasherSection(selected.functionId, selected.patternId, {
+							waitTime = 0.05,
+							rowCount = 10,
+							columns = columns,
+						}, index)
+					end
+
+					unpause()
+				end,
+			}
+		)
 	end
 
 	-- player
