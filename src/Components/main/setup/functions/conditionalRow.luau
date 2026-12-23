@@ -29,20 +29,22 @@ local function conditionTable(
 	local currentTheme = RedonUI.theme.theme:now()
 	local settings: { [string]: Fusion.Child? } = {}
 	local columns: { createChildren.Column } = {}
-	local function field(name: string, content: Fusion.Child, width: number, visible: Fusion.UsedAs<boolean>?)
+	local function field(name: string, content: Fusion.Child, width: number, index: number?)
 		local fieldKey = tostring(#columns + 1)
-		table.insert(columns, {
+		local data = {
 			key = fieldKey,
-			width = scope:Computed(function(use)
-				return if use(visible) == false then UDim.new(0, 0) else UDim.new(0, width)
-			end),
-		})
+			width = UDim.new(0, width),
+		}
+		if index ~= nil then
+			table.insert(columns, index, data)
+		else
+			table.insert(columns, data)
+		end
 		settings[fieldKey] = createChildren.Field(scope, {
 			Scale = props.scale,
 			Label = name,
 			Content = content,
-			Visible = visible,
-		})
+					})
 	end
 
 	local currentExpression = use(props.condition.booleanExpression)
@@ -173,10 +175,11 @@ local function conditionTable(
 					return overrides
 				end),
 			}),
-			250
+			250,
+			2
 		)
 		field(
-			"and Pattern",
+			"Pattern",
 			controls.numberInput(scope, {
 				Scale = props.scale,
 				Value = expression.dependentPattern,
@@ -269,7 +272,8 @@ local function conditionTable(
 					)
 				end,
 			}),
-			250
+			250,
+			2
 		)
 		field(
 			"State",
