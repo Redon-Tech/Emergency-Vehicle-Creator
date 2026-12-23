@@ -10,6 +10,7 @@ local FunctionsEditor = require("../../../../lib/ConfigurationEditor/FunctionsEd
 local ConditionalActivationEditor =
 	require("../../../../lib/ConfigurationEditor/FunctionsEditor/ConditionalActivationEditor")
 local VehicleHandler = require("../../../../lib/VehicleHandler")
+local ChassisHandler = require("../../../../lib/ChassisHandler")
 local popup = require("../../../popup")
 local createChildren = require("../createChildren")
 local controls = require("../controls")
@@ -49,6 +50,8 @@ local function conditionTable(
 		})
 	end
 
+	local warningMessage = scope:Value(nil)
+	local warningSeverity = scope:Value(currentTheme.colors.yellow)
 	local currentExpression = use(props.condition.booleanExpression)
 
 	field(
@@ -127,6 +130,30 @@ local function conditionTable(
 		end
 	elseif currentType == "Override" then
 		local expression = currentExpression :: ConditionalActivationEditor.OverrideBooleanExpressionState
+
+		local vehicleSupportsLightOverrides = scope:Computed(function(use)
+			local currentVehicle = use(UIState.currentVehicle)
+			if currentVehicle == nil or typeof(currentVehicle) ~= "Instance" then
+				return false
+			end
+			return ChassisHandler.supportsVehicleLightsOverrides(currentVehicle)
+		end)
+		local modeWarning = scope:Computed(function(use)
+			local currentMode = use(expression.mode)
+
+			if
+				(currentMode == "Left Signal" or currentMode == "Right Signal" or currentMode == "Headlights")
+				and not scope.peek(vehicleSupportsLightOverrides)
+			then
+				warningMessage:set("⚠ Unable to determine if your vehicle supports this override mode.")
+				warningSeverity:set(currentTheme.colors.yellow)
+				return true
+			end
+
+			warningMessage:set(nil)
+			return false
+		end)
+
 		field(
 			"Mode",
 			createChildren.Dropdown<<types.BaseOverrideActivationModes>>(scope, {
@@ -143,15 +170,34 @@ local function conditionTable(
 						mode
 					)
 				end,
+				TextColor3 = scope:Computed(function(use)
+					return if use(modeWarning) then currentTheme.colors.yellow else currentTheme.colors.text
+				end),
+				OptionOverrides = scope:Computed(function(use)
+					local base = {
+						[1] = { TextColor3 = currentTheme.colors.text },
+						[2] = { TextColor3 = currentTheme.colors.text },
+						[3] = { TextColor3 = currentTheme.colors.text },
+						[4] = { TextColor3 = currentTheme.colors.text },
+						[5] = { TextColor3 = currentTheme.colors.text },
+						[6] = { TextColor3 = currentTheme.colors.text },
+					}
+					if not use(vehicleSupportsLightOverrides) then
+						base[4].TextColor3 = currentTheme.colors.yellow
+						base[5].TextColor3 = currentTheme.colors.yellow
+						base[6].TextColor3 = currentTheme.colors.yellow
+					end
+
+					return base
+				end),
 			}),
 			250
 		)
 	elseif currentType == "Function" then
 		local expression = currentExpression :: ConditionalActivationEditor.FunctionBooleanExpressionState
 
-		local functionError = scope:Value(false)
+		local functionWarning = scope:Value(0)
 		local patternWarning = scope:Value(false)
-
 		local dependentFunctions = scope:Computed(function(use)
 			local functions = use(props.dependentFunctions)
 			local noDependentFunction = table.find(functions, "No Dependent Function")
@@ -160,6 +206,32 @@ local function conditionTable(
 			end
 			return functions
 		end)
+
+		local function checkWarnings()
+			local currentFunction = scope.peek(expression.dependentFunction)
+			functionWarning:set(0)
+			patternWarning:set(false)
+
+			if currentFunction == nil or currentFunction == "" then
+				warningMessage:set("⚠ Function must be selected.")
+				warningSeverity:set(currentTheme.colors.yellow)
+				functionWarning:set(1)
+			elseif table.find(scope.peek(dependentFunctions), currentFunction) == nil then
+				warningMessage:set("⚠ Dependent function does not exist.")
+				warningSeverity:set(currentTheme.colors.red)
+				functionWarning:set(2)
+			elseif currentFunction ~= "No Dependent Function" and scope.peek(expression.dependentPattern) < 1 then
+				warningMessage:set("⚠ No pattern selected for dependent function.")
+				warningSeverity:set(currentTheme.colors.yellow)
+				patternWarning:set(true)
+			else
+				warningMessage:set(nil)
+			end
+		end
+
+		scope:Observer(expression.dependentFunction):onBind(checkWarnings)
+		scope:Observer(expression.dependentPattern):onBind(checkWarnings)
+
 		field(
 			"Function",
 			createChildren.Dropdown(scope, {
@@ -177,7 +249,10 @@ local function conditionTable(
 					)
 				end,
 				TextColor3 = scope:Computed(function(use)
-					return if use(functionError) then currentTheme.colors.red else currentTheme.colors.text
+					local currentWarning = use(functionWarning)
+					return if currentWarning == 1
+						then currentTheme.colors.yellow
+						else if currentWarning == 2 then currentTheme.colors.red else currentTheme.colors.text
 				end),
 				OptionOverrides = scope:Computed(function(use)
 					local currentDependentFunctions = use(dependentFunctions)
@@ -213,7 +288,22 @@ local function conditionTable(
 		)
 	elseif currentType == "Siren" then
 		local expression = currentExpression :: ConditionalActivationEditor.SirenBooleanExpressionState
-		local sirenWarning = scope:Value(0)
+		local sirenWarning = scope:Computed(function(use)
+			local currentSiren = use(expression.siren)
+
+			if currentSiren == "None" or currentSiren == nil or currentSiren == "" then
+				warningMessage:set("⚠ Siren must be selected.")
+				warningSeverity:set(currentTheme.colors.yellow)
+				return 1
+			elseif currentSiren ~= nil and not table.find(scope.peek(props.sirenNames), currentSiren) then
+				warningMessage:set("⚠ Selected siren does not exist.")
+				warningSeverity:set(currentTheme.colors.red)
+				return 2
+			end
+
+			return 0
+		end)
+
 		field(
 			"Siren",
 			createChildren.Dropdown(scope, {
@@ -313,7 +403,13 @@ local function conditionTable(
 		Columns = columns,
 		Padding = 0,
 		RowPadding = 0,
-		Rows = { { Cells = settings } },
+		Rows = {
+			{
+				WarningMessage = warningMessage,
+				WarningMessageColor3 = warningSeverity,
+				Cells = settings,
+			},
+		},
 	})
 end
 

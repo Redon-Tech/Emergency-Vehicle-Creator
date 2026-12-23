@@ -247,8 +247,16 @@ function Layout.Table(scope: types.Scope, props: TableProps): Instance
 											then rowScope:textLabel {
 												Name = "WarningMessage",
 												Size = scope:Computed(function(use)
-													return UDim2.new(1, 0, 0, (use(labelHeight) or 25) * 0.8)
+													return UDim2.new(
+														if props.AutoWidth then 0 else 1,
+														0,
+														0,
+														(use(labelHeight) or 25) * 0.8
+													)
 												end),
+												AutomaticSize = if props.AutoWidth
+													then Enum.AutomaticSize.X
+													else Enum.AutomaticSize.None,
 												BackgroundTransparency = 1,
 												Text = currentWarningMessage,
 												TextColor3 = row.WarningMessageColor3,
