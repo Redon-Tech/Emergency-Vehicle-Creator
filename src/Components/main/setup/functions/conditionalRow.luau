@@ -1,6 +1,7 @@
 --#selene: allow(shadowing)
 -- Redon Tech Emergency Vehicle Creator, MIT License
 
+local UIState = require("../../../../lib/UIState")
 local Fusion = require("../../../../../Packages/fusion")
 local RedonUI = require("../../../../../Packages/redon-ui")
 local types = require("../../../../types")
@@ -8,6 +9,7 @@ local ConfigurationEditor = require("../../../../lib/ConfigurationEditor")
 local FunctionsEditor = require("../../../../lib/ConfigurationEditor/FunctionsEditor")
 local ConditionalActivationEditor =
 	require("../../../../lib/ConfigurationEditor/FunctionsEditor/ConditionalActivationEditor")
+local VehicleHandler = require("../../../../lib/VehicleHandler")
 local popup = require("../../../popup")
 local createChildren = require("../createChildren")
 local controls = require("../controls")
@@ -44,7 +46,7 @@ local function conditionTable(
 			Scale = props.scale,
 			Label = name,
 			Content = content,
-					})
+		})
 	end
 
 	local currentExpression = use(props.condition.booleanExpression)
@@ -54,7 +56,18 @@ local function conditionTable(
 		createChildren.Dropdown<<types.BooleanExpressionType>>(scope, {
 			Scale = props.scale,
 			Selected = currentExpression.type,
-			Options = { "Keybind", "Override", "Function", "Siren", "Clock Time", "AG-Event" } :: { types.BooleanExpressionType },
+			Options = scope:Computed(function(use)
+				local options: { types.BooleanExpressionType } =
+					{ "Keybind", "Override", "Function", "Siren", "Clock Time" }
+				local vehicle = use(UIState.currentVehicle)
+				if typeof(vehicle) == "Instance" then
+					local vehicleType = VehicleHandler:isValidVehicle(vehicle)
+					if vehicleType == "ag" or vehicleType == "mg" then
+						table.insert(options, "AG-Event")
+					end
+				end
+				return options
+			end),
 			Height = 50,
 			OnSelect = function(newType)
 				ConfigurationEditor.updateConditionalActivation.updateConditionBooleanExpressionType(
