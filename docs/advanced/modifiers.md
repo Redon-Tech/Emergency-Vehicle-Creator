@@ -15,17 +15,6 @@ Modifiers let one siren use another sound while control is managed from the orig
 
 A modifier uses two siren entries:
 
-1. A **Modifier** type siren, this controls how to enable the modifier.
-2. A normal or Hold siren with a modifier entry that points to the sound you want to play.
-
-For example, you could have a normal **Wail** siren and an **Wail Rumbler** modifier siren. The Wail siren can have a modifier that plays the rumbler sound when the modifier is enabled.
-
-The modifier can either replace the parent siren or let both sounds play at the same time.
-
-## How modifiers work
-
-A modifier uses two siren entries:
-
 1. A **Modifier** siren, which is the modifier that can be enabled.
 2. A normal or Hold siren with a modifier entry that points to the sound you want to play.
 
@@ -47,20 +36,15 @@ The modifier can either replace the parent siren or let both sounds play at the 
 
 ## Example
 
-Suppose you have:
+Suppose you have **Wail** as the parent siren and **Airhorn** as the sound to play. Add a Modifier siren, then add a modifier entry to Wail that uses that Modifier siren and the Airhorn sound.
 
-- **Wail** as the parent siren.
-- **Wail Rumbler** as a Modifier siren.
+If **Play Parent Sound** is selected, the Wail sound is stopped while Airhorn is active.
 
-You can add a modifier to Wail that uses the rumbler sound.
+If **Plays Simultaneously** is selected, Wail continues playing while Airhorn plays.
 
-If **Play Parent Sound** is selected, the Wail sound is stopped while the rumbler is active.
+With **Play Automatically**, Airhorn starts as soon as the modifier is enabled.
 
-If **Plays Simultaneously** is selected, Wail continues playing while the rumbler plays.
-
-With **Play Automatically**, the rumbler starts as soon as the modifier is enabled.
-
-With **Require Parent Replay**, the modifier waits for Wail to be triggered again before playing the rumbler.
+With **Require Parent Replay**, the modifier waits for Wail to be triggered again before playing Airhorn.
 
 ## Removing a modifier
 
