@@ -57,7 +57,7 @@ It waits for the amount of time entered in **Time**, then moves to the next step
 
 ## Preview
 
-Preview works exactly like [Flashers](flashers.md). Except it steps through the fader steps instead of flashing lights.
+Use **Play** or `P` to preview the pattern. The preview steps through the rotator steps instead of flashing lights. Use **Refresh** to reset it.
 
 ## Edit steps
 
