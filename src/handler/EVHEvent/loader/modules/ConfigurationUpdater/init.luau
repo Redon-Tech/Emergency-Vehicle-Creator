@@ -1,11 +1,11 @@
 -- Redon Tech Emergency Vehicle Creator, MIT License
 local V0_02 = require("./ConfigurationUpdater/Versions/0.02")
 local V0_05 = require("./ConfigurationUpdater/Versions/0.05")
-local V0_093 = require("./ConfigurationUpdater/Versions/0.093")
+local V0_10 = require("./ConfigurationUpdater/Versions/0.10")
 
 -- Version format: minor.{if rc then 0 else 1}patch.
-local ConfigurationUpdater = { version = 0.093 }
-local updates = { V0_02, V0_05, V0_093 }
+local ConfigurationUpdater = { version = 0.10 }
+local updates = { V0_02, V0_05, V0_10 }
 
 function ConfigurationUpdater.update(data: any)
 	assert(type(data) == "table", "Configuration must be a table")

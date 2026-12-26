@@ -1,7 +1,7 @@
 -- Redon Tech Emergency Vehicle Creator, MIT License
-local V0_093 = { version = 0.093 }
+local V0_10 = { version = 0.10 }
 
-function V0_093.update(data: any)
+function V0_10.update(data: any)
 	local configuration = data.handlerConfiguration
 	if configuration.lightConfiguration == nil then
 		configuration.lightConfiguration = configuration.configuration
@@ -46,4 +46,4 @@ function V0_093.update(data: any)
 	end
 end
 
-return V0_093
+return V0_10
