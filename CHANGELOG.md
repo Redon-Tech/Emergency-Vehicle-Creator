@@ -8,7 +8,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased] (3.0.0-rc.10)
+## [Unreleased] (3.0.1)
+
+---
+
+## [3.0.0] (2026-12-26)
+
+### Added
+
+- Added conditional activation type
+- Added overrides for turn signals and headlights supporting EpicLights and SmeersLightHandler (closes #74)
+- Added warning/error messages throughout the plugin to help users identify and fix problems with their vehicle configuration
+- Added support for emissives (closes #66)
+- Added a pattern loop option (closes #73)
+- Added global and per-pattern light flash settings and remove legacy faders (closes #77)
+- Added sub-patterns (closes #64)
+- Added a prompt to select which lights to add when creating a new section
+- Added a prompt to select which lights to add on opening a new pattern (closes #76)
+- Added light detection for custom vehicles with a UI to choose which lights to use (closes #39)
+- Added siren settings & beep sound (closes #68 and #67)
+- Added save/load to all locations where it makes sense (closes #37)
+- Added row numbers to patterns editor
+
+### Changed
+
+- **BREAKING CHANGE** Renamed lightSettings to handlerConfiguration
+- Finally centeralize configuration updating
+- Improved the UI/UX of sirens page
+- Reworked the UI state management system to be more robust
+
+### Fixed
+- Support A-Chassis 1.7 park gear (closes #70)
+- Duplicate patterns running causing lights to speed up or break (additional fix for #79)
+- The size for the part transparency setting
+- Removing a color no longer breaks if rotators/legacy faders reference it
+- Use the newer plugin widget create API
+- Park override being set false to true in quick succession upon entering some A-Chassis vehicles causing lights to speed up or break (fixes #79)
+- Use new KeyCode.None instead of deprecated KeyCode.Unknown
+- Modifiers volume not being reset when a modifier plays (closes #58)
 
 ---
 
@@ -246,8 +283,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial public beta release.
 
-[unreleased]: https://github.com/Redon-Tech/Emergency-Vehicle-Creator/compare/3.0.0-rc.10...main
-[3.0.0-rc.9]: https://github.com/Redon-Tech/Emergency-Vehicle-Creator/releases/tag/3.0.0-rc.10
+[unreleased]: https://github.com/Redon-Tech/Emergency-Vehicle-Creator/compare/3.0.0...main
+[3.0.0]: https://github.com/Redon-Tech/Emergency-Vehicle-Creator/releases/tag/3.0.0
+[3.0.0-rc.10]: https://github.com/Redon-Tech/Emergency-Vehicle-Creator/releases/tag/3.0.0-rc.10
 [3.0.0-rc.9]: https://github.com/Redon-Tech/Emergency-Vehicle-Creator/releases/tag/3.0.0-rc.9
 [3.0.0-rc.8]: https://github.com/Redon-Tech/Emergency-Vehicle-Creator/releases/tag/3.0.0-rc.8
 [3.0.0-rc.7]: https://github.com/Redon-Tech/Emergency-Vehicle-Creator/releases/tag/3.0.0-rc.7

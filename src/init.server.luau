@@ -15,8 +15,8 @@ if not game:GetService("RunService"):IsEdit() then
 	return
 end
 
-local VERSION = "3.0.0-rc.10"
-local IS_DEV = true
+local VERSION = "3.0.0"
+local IS_DEV = false
 if IS_DEV then
 	game:GetService("LogService"):ClearOutput()
 end
