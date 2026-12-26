@@ -81,8 +81,8 @@ You have created a fading pattern for your vehicle.
 Here are some recommended next steps to help you get started:
 
 1. **[Rotators](rotators.md)**: Learn how to create a rotating pattern.
-2. [Siren Setup](../../siren-setup.md): Learn how to set up and configure sirens.
-3. [Light Settings](../els-setup/light-settings.md): Learn how to configure colors and light groups.
+2. [Siren Setup](../els-setup/siren-setup.md): Learn how to set up and configure sirens.
+3. [Light Settings](../els-setup/light-settings/index.md): Learn how to configure colors and light groups.
 
 ---
 

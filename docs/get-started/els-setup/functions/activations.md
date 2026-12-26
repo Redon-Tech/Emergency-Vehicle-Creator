@@ -101,8 +101,8 @@ You can now use activations to control when each function changes its pattern.
 Here are some recommended next steps to help you get started:
 
 1. **[Function Setup](index.md)**: Learn how functions organize patterns and activations.
-2. [Flashers](../../../patterns/flashers.md): Learn how to create a basic light pattern.
-3. [Siren Setup](../../siren-setup.md): Learn how to set up and configure sirens.
+2. [Flashers](../../patterns/flashers.md): Learn how to create a basic light pattern.
+3. [Siren Setup](../siren-setup.md): Learn how to set up and configure sirens.
 
 ---
 

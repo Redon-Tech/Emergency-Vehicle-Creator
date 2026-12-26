@@ -84,8 +84,8 @@ Your vehicle now has its sirens, keybinds, and modifiers configured.
 Here are some recommended next steps to help you get started:
 
 1. **[Function Setup](functions/index.md)**: Learn how to set up functions to create ELS.
-2. [Light Settings](light-settings.md): Learn how to configure the lights used by your vehicle.
-3. [Flashers](../../patterns/flashers.md): Learn how to create a basic light pattern.
+2. [Light Settings](light-settings/index.md): Learn how to configure the lights used by your vehicle.
+3. [Flashers](../patterns/flashers.md): Learn how to create a basic light pattern.
 
 ---
 

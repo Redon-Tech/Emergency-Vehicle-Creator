@@ -87,7 +87,7 @@ Here are some recommended next steps to help you get started:
 
 1. **[Faders](faders.md)**: Learn how to create a fading pattern.
 2. [Rotators](rotators.md): Learn how to create a rotating pattern.
-3. [Light Settings](../els-setup/light-settings.md): Learn how to configure colors and light groups.
+3. [Light Settings](../els-setup/light-settings/index.md): Learn how to configure colors and light groups.
 
 ---
 
