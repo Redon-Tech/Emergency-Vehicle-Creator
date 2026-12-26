@@ -54,6 +54,11 @@ The available options are:
 - **Park**
 - **Brake**
 - **Reverse**
+- **Left Signal**
+- **Right Signal**
+- **Headlights**
+
+Left Signal, Right Signal, and Headlights depend on vehicle support. EVC marks these options when it cannot confirm support.
 
 For **Siren Override**, choose the siren that should trigger the override.
 
