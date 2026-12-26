@@ -57,7 +57,7 @@ This feature significantly reduces the time required to create your vehicles, an
 
 ## :fontawesome-solid-2: **Enhanced Functionality**
 
-Emergency Vehicle Creator provides support for A-Chassis and AG-Chassis out of the box. This allows you to easily create custom 
+Emergency Vehicle Creator provides support for A-Chassis, A-Chassis Motorcycle, AC-Chassis, AG-Chassis, and MG-Chassis out of the box. This allows you to easily create custom
 lighting patterns on all your vehicles without having to work around the limitations of the chassis.
 
 The plugin also provides advanced features like light synchronization which can be painful to implement manually. These features
