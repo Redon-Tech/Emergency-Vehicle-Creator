@@ -16,7 +16,7 @@ The main configuration files are:
 
 - `functions.luau`
 - `sirens.luau`
-- `lightSettings.luau`
+- `handlerConfiguration.luau`
 
 They are inside the vehicle's EVH configuration.
 
