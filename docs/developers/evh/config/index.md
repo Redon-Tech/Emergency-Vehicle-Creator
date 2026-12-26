@@ -36,6 +36,7 @@ Each pattern contains:
 - flashers
 - faders
 - rotators
+- pattern settings, including whether flashers stop at the final row
 
 Activations can be Standard, Default, Override, Conditional, or AG-Event. Their fields depend on the activation type.
 

@@ -67,6 +67,8 @@ Use **Play** button or `P` on your keyboard to preview the pattern.
 
 Use **Refresh** button to reset the preview.
 
+By default, each section repeats its rows. To stop at the last row, see [Stopping a Flasher Pattern](../../advanced/pattern-stop.md).
+
 ---
 
 ## Multiple sections
