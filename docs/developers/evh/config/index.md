@@ -37,7 +37,7 @@ Each pattern contains:
 - faders
 - rotators
 
-A Standard activation contains a mode, pattern number, and keybinds.
+Activations can be Standard, Default, Override, Conditional, or AG-Event. Their fields depend on the activation type.
 
 ## Sirens
 

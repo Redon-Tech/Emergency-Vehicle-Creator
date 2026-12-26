@@ -38,6 +38,10 @@ A **Default** activation chooses the pattern that is used by default.
 
 Select the pattern number you want to use.
 
+## Conditional
+
+A **Conditional** activation selects a pattern when its conditions match. It can check vehicle state, keybinds, sirens, clock time, another function, or an AG-Event. See [Conditional Activations](../../../advanced/conditionals.md) for the available conditions and setup steps.
+
 ## Override
 
 ![Activation settings](../../../assets/img/overrides.png)
