@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Added "Copy Function" conditional action to copy another function's state to the current function
 
+### Fixed
+
+- Removed the warning when using "Greater Than 0" on function boolean expressions.
+
 ---
 
 ## [3.0.0] (2026-12-26)

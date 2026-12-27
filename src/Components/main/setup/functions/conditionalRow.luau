@@ -220,7 +220,11 @@ local function conditionTable(
 				warningMessage:set("⚠ Dependent function does not exist.")
 				warningSeverity:set(currentTheme.colors.red)
 				functionWarning:set(2)
-			elseif currentFunction ~= "No Dependent Function" and scope.peek(expression.dependentPattern) < 1 then
+			elseif
+				currentFunction ~= "No Dependent Function"
+				and scope.peek(expression.dependentPattern) < 1
+				and scope.peek(props.condition.comparisonOperator) ~= "Greater Than"
+			then
 				warningMessage:set("⚠ No pattern selected for dependent function.")
 				warningSeverity:set(currentTheme.colors.yellow)
 				patternWarning:set(true)
@@ -231,6 +235,7 @@ local function conditionTable(
 
 		scope:Observer(expression.dependentFunction):onBind(checkWarnings)
 		scope:Observer(expression.dependentPattern):onBind(checkWarnings)
+		scope:Observer(props.condition.comparisonOperator):onBind(checkWarnings)
 
 		field(
 			"Function",
