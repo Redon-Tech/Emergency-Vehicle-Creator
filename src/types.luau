@@ -55,6 +55,7 @@ export type StandardActivationModes = ConfigurationTypes.StandardActivationModes
 export type BaseOverrideActivationModes = ConfigurationTypes.BaseOverrideActivationModes
 export type OverrideActivationModes = ConfigurationTypes.OverrideActivationModes
 export type AGEventActivationModes = ConfigurationTypes.AGEventActivationModes
+export type ConditionActionType = ConfigurationTypes.ConditionActionType
 export type ConditionAction = ConfigurationTypes.ConditionAction
 export type ComparisonOperator = ConfigurationTypes.ComparisonOperator
 export type BooleanExpression = ConfigurationTypes.BooleanExpression

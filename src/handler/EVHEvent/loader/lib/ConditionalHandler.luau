@@ -78,6 +78,17 @@ function ConditionalHandler.init(car, conditionals: { ConditionalActivationWithF
 			for _, condition in conditionExpression.conditions do
 				registerCondition(#ConditionalHandler.conditionals, condition)
 			end
+			if
+				conditionExpression.action.type == "Copy Function"
+				and conditionExpression.action.functionName ~= nil
+			then
+				local expressionState = getExpressionState(
+					ConditionalHandler.functionExpressions,
+					conditionExpression.action.functionName,
+					0
+				)
+				table.insert(expressionState.conditionals, #ConditionalHandler.conditionals)
+			end
 		end
 	end
 
@@ -244,6 +255,12 @@ function ConditionalHandler.executeAction(
 		ConditionalHandler.car:SetAttribute(conditional.functionName, currentValue + 1)
 	elseif action.type == "Set Pattern" then
 		ConditionalHandler.car:SetAttribute(conditional.functionName, action.pattern)
+	elseif action.type == "Copy Function" and action.functionName ~= nil then
+		local sourceValue = ConditionalHandler.car:GetAttribute(action.functionName)
+		if sourceValue == nil then
+			return
+		end
+		ConditionalHandler.car:SetAttribute(conditional.functionName, sourceValue)
 	end
 end
 

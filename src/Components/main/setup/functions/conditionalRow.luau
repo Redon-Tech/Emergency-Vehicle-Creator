@@ -418,15 +418,35 @@ local function actionTable(
 	props: {
 		scale: Fusion.UsedAs<number>,
 		conditionAction: Fusion.UsedAs<ConditionalActivationEditor.ConditionActionState>,
-		onTypeChange: (newType: types.StandardActivationModes) -> (),
+		onTypeChange: (newType: types.ConditionActionType) -> (),
+		onFunctionNameChange: (newFunctionName: string) -> (),
 		onPatternChange: (newPattern: number) -> (),
+		dependentFunctions: Fusion.UsedAs<{ string }>,
 	}
 )
+	local dependentFunctions = scope:Computed(function(use)
+		local functions = use(props.dependentFunctions)
+		local noDependentFunction = table.find(functions, "No Dependent Function")
+		if noDependentFunction then
+			table.remove(functions, noDependentFunction)
+		end
+		return functions
+	end)
+
 	return createChildren.Table(scope, {
 		AutoWidth = true,
 		Scale = props.scale,
 		Columns = {
 			{ key = "type", width = UDim.new(0, 250) },
+			{
+				key = "functionName",
+				width = scope:Computed(function(use)
+					local currentConditionAction = use(props.conditionAction)
+					return if use(currentConditionAction.type) == "Copy Function"
+						then UDim.new(0, 250)
+						else UDim.new(0, 0)
+				end),
+			},
 			{ key = "pattern", width = UDim.new(0, 75) },
 		},
 		Padding = 0,
@@ -434,32 +454,51 @@ local function actionTable(
 		Rows = {
 			{
 				Cells = {
-					type = createChildren.Dropdown<<types.StandardActivationModes>>(scope, {
+					type = createChildren.Dropdown<<types.ConditionActionType>>(scope, {
 						Scale = props.scale,
 						Selected = scope:Computed(function(use)
 							local conditionAction = use(props.conditionAction)
 							return use(conditionAction.type)
 						end),
-						Options = { "Set Pattern", "Cycle" } :: { types.StandardActivationModes },
+						Options = { "Set Pattern", "Cycle", "Copy Function" } :: { types.ConditionActionType },
 						Height = 50,
 						OnSelect = function(mode)
 							props.onTypeChange(mode)
 						end,
 					}),
-					pattern = controls.numberInput(scope, {
-						Scale = props.scale,
-						Value = scope:Computed(function(use)
-							local conditionAction = use(props.conditionAction)
-							return use(conditionAction.pattern)
-						end),
-						Disabled = scope:Computed(function(use)
-							return use(props.conditionAction.type) == "Cycle"
-						end),
-						OnChange = function(pattern)
-							props.onPatternChange(pattern)
-						end,
-					}),
-				},
+					functionName = scope:Computed(function(use)
+						local currentConditionAction = use(props.conditionAction)
+						return if use(currentConditionAction.type) == "Copy Function"
+							then createChildren.Dropdown(scope, {
+								Scale = props.scale,
+								Selected = scope:Computed(function(use)
+									local conditionAction = use(props.conditionAction)
+									return use(conditionAction.functionName)
+								end),
+								Options = dependentFunctions,
+								Height = 50,
+								OnSelect = function(name)
+									props.onFunctionNameChange(name)
+								end,
+							})
+							else nil
+					end),
+					pattern = scope:Computed(function(use)
+						local currentConditionAction = use(props.conditionAction)
+						return if use(currentConditionAction.type) == "Set Pattern"
+							then controls.numberInput(scope, {
+								Scale = props.scale,
+								Value = scope:Computed(function(use)
+									local conditionAction = use(props.conditionAction)
+									return use(conditionAction.pattern)
+								end),
+								OnChange = function(pattern)
+									props.onPatternChange(pattern)
+								end,
+							})
+							else nil
+					end),
+				} :: { [string]: Fusion.Child? },
 			},
 		},
 	})
@@ -698,12 +737,21 @@ return function(
 										settings = actionTable(scope, {
 											scale = props.scale,
 											conditionAction = conditionalExpression.action,
+											dependentFunctions = props.dependentFunctions,
 											onTypeChange = function(newType)
 												ConfigurationEditor.updateConditionalActivation.updateConditionalExpressionActionType(
 													props.selectedFunction,
 													props.key,
 													index,
 													newType
+												)
+											end,
+											onFunctionNameChange = function(newFunctionName)
+												ConfigurationEditor.updateConditionalActivation.updateConditionalExpressionActionFunctionName(
+													props.selectedFunction,
+													props.key,
+													index,
+													newFunctionName
 												)
 											end,
 											onPatternChange = function(newPattern)
@@ -756,11 +804,19 @@ return function(
 						settings = actionTable(scope, {
 							scale = props.scale,
 							conditionAction = props.activation.falsyAction,
+							dependentFunctions = props.dependentFunctions,
 							onTypeChange = function(newType)
 								ConfigurationEditor.updateConditionalActivation.updateFalsyActionType(
 									props.selectedFunction,
 									props.key,
 									newType
+								)
+							end,
+							onFunctionNameChange = function(newFunctionName)
+								ConfigurationEditor.updateConditionalActivation.updateFalsyActionFunctionName(
+									props.selectedFunction,
+									props.key,
+									newFunctionName
 								)
 							end,
 							onPatternChange = function(newPattern)

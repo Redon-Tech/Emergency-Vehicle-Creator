@@ -263,6 +263,16 @@ local function load()
 								condition.booleanExpression.dependentFunction:gsub("[^%a%d]", "")
 						end
 					end
+					if
+						conditionalExpression.action.type == "Copy Function"
+						and conditionalExpression.action.functionName ~= nil
+					then
+						conditionalExpression.action.functionName =
+							conditionalExpression.action.functionName:gsub("[^%a%d]", "")
+					end
+				end
+				if activation.falsyAction.type == "Copy Function" and activation.falsyAction.functionName ~= nil then
+					activation.falsyAction.functionName = activation.falsyAction.functionName:gsub("[^%a%d]", "")
 				end
 				local conditionalActivation: ConditionalHandler.ConditionalActivationWithFunctionName = {
 					functionName = currentFunction.name,

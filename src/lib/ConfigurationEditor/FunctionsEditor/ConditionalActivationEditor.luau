@@ -44,7 +44,8 @@ export type ConditionState = {
 	booleanExpression: Fusion.Value<BooleanExpressionState>,
 }
 export type ConditionActionState = {
-	type: Fusion.Value<types.StandardActivationModes>,
+	type: Fusion.Value<types.ConditionActionType>,
+	functionName: Fusion.Value<string?>,
 	pattern: Fusion.Value<number>,
 }
 
@@ -176,6 +177,7 @@ function ConditionalActivationEditor.toState(
 			action = scope:Value({
 				type = scope:Value(conditionalExpression.action.type),
 				pattern = scope:Value(conditionalExpression.action.pattern),
+				functionName = scope:Value(conditionalExpression.action.functionName),
 			}),
 		})
 	end
@@ -187,6 +189,7 @@ function ConditionalActivationEditor.toState(
 		falsyAction = scope:Value({
 			type = scope:Value(activation.falsyAction.type),
 			pattern = scope:Value(activation.falsyAction.pattern),
+			functionName = scope:Value(activation.falsyAction.functionName),
 		}),
 	}
 end
@@ -210,8 +213,9 @@ function ConditionalActivationEditor.fromState(
 		table.insert(conditionalExpressions, {
 			conditions = conditions,
 			action = {
-				type = scope.peek<<types.StandardActivationModes>>(action.type),
+				type = scope.peek<<types.StandardActivationModes | "Copy Function">>(action.type),
 				pattern = scope.peek(action.pattern),
+				functionName = scope.peek(action.functionName),
 			},
 		})
 	end
@@ -222,8 +226,9 @@ function ConditionalActivationEditor.fromState(
 		mode = scope.peek(state.mode),
 		conditionalExpressions = conditionalExpressions,
 		falsyAction = {
-			type = scope.peek<<types.StandardActivationModes>>(action.type),
+			type = scope.peek<<types.StandardActivationModes | "Copy Function">>(action.type),
 			pattern = scope.peek(action.pattern),
+			functionName = scope.peek(action.functionName),
 		},
 	}
 end
@@ -247,12 +252,14 @@ function ConditionalActivationEditor.createDefaultConditionalActivation(scope: t
 				action = scope:Value({
 					type = scope:Value<<"Set Pattern">>("Set Pattern"),
 					pattern = scope:Value(1),
+					functionName = scope:Value(nil),
 				}),
 			},
 		}),
 		falsyAction = scope:Value({
 			type = scope:Value<<"Set Pattern">>("Set Pattern"),
 			pattern = scope:Value(0),
+			functionName = scope:Value(nil),
 		}),
 	}
 end
@@ -281,6 +288,7 @@ function ConditionalActivationEditor.createActions(getContext: (
 			action = scope:Value({
 				type = scope:Value<<"Set Pattern">>("Set Pattern"),
 				pattern = scope:Value(1),
+				functionName = scope:Value(nil),
 			}),
 		})
 		state.conditionalExpressions:set(conditionalExpressions)
@@ -298,10 +306,20 @@ function ConditionalActivationEditor.createActions(getContext: (
 	function actions.updateFalsyActionType(
 		functionIndex: number,
 		activationIndex: number,
-		newType: types.StandardActivationModes
+		newType: types.ConditionActionType
 	)
 		local scope, state = getContext(functionIndex, activationIndex)
 		scope.peek(state.falsyAction).type:set(newType)
+		UIState.unsavedChanges:set(true)
+	end
+
+	function actions.updateFalsyActionFunctionName(
+		functionIndex: number,
+		activationIndex: number,
+		newFunctionName: string?
+	)
+		local scope, state = getContext(functionIndex, activationIndex)
+		scope.peek(state.falsyAction).functionName:set(newFunctionName)
 		UIState.unsavedChanges:set(true)
 	end
 
@@ -363,12 +381,25 @@ function ConditionalActivationEditor.createActions(getContext: (
 		functionIndex: number,
 		activationIndex: number,
 		conditionalExpressionIndex: number,
-		newType: types.StandardActivationModes
+		newType: types.ConditionActionType
 	)
 		local scope = getContext(functionIndex, activationIndex)
 		local conditionalExpression =
 			getConditionalExpressionState(functionIndex, activationIndex, conditionalExpressionIndex)
 		scope.peek(conditionalExpression.action).type:set(newType)
+		UIState.unsavedChanges:set(true)
+	end
+
+	function actions.updateConditionalExpressionActionFunctionName(
+		functionIndex: number,
+		activationIndex: number,
+		conditionalExpressionIndex: number,
+		newFunctionName: string
+	)
+		local scope = getContext(functionIndex, activationIndex)
+		local conditionalExpression =
+			getConditionalExpressionState(functionIndex, activationIndex, conditionalExpressionIndex)
+		scope.peek(conditionalExpression.action).functionName:set(newFunctionName)
 		UIState.unsavedChanges:set(true)
 	end
 

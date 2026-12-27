@@ -163,8 +163,10 @@ export type Condition = {
 	comparisonOperator: ComparisonOperator,
 	booleanExpression: BooleanExpression,
 }
+export type ConditionActionType = StandardActivationModes | "Copy Function"
 export type ConditionAction = {
-	type: StandardActivationModes,
+	type: ConditionActionType,
+	functionName: string?,
 	pattern: number,
 }
 
