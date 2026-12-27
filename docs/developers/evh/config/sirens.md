@@ -16,8 +16,6 @@ The EVH siren configuration is a Luau table. This page explains the fields used 
 
 A normal siren has a name, type, keybinds, behavior, and a list of modifiers.
 
-A normal siren has a name, type, keybinds, behavior, and a list of modifiers.
-
 ```lua
 {
     type = "Siren",
@@ -34,17 +32,6 @@ A normal siren has a name, type, keybinds, behavior, and a list of modifiers.
 The `type` is `Siren` for a normal siren.
 
 A `Hold` siren uses the same fields but has `type = "Hold"`. The sound is active while its input is held.
-
-The `behavoir` field can be:
-
-- `Overrides Other Sounds` — other sirens are stopped or muted while this siren is active.
-- `Plays Simultaneously` — the siren can play at the same time as other sounds.
-
-The first keybind is the keyboard or controller input used by the configuration. An `Unknown` key means that slot has no usable key assigned.
-
-## Modifier sirens
-
-A modifier siren is a separate siren entry with `type = "Modifier"`.
 
 The `behavoir` field can be:
 
@@ -74,18 +61,6 @@ A modifier siren is **not** the same thing as a modifier inside a normal siren.
 - A **modifier table** inside a normal or Hold siren tells EVH which modifier siren to use and what it should do to the parent siren.
 
 ## Modifier tables
-
-```lua
-{
-    name = "default",
-    modifiedSirenName = "Airhorn",
-    parentSoundBehavior = "Play Parent Sound",
-    behavoir = "Play Automatically",
-    delay = 0,
-}
-```
-
-Each entry contains:
 
 ```lua
 {

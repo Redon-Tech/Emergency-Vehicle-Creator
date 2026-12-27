@@ -28,6 +28,8 @@ nav:
           - get-started/vehicle-setup/custom-vehicles/v2-v3.md
   - Advanced:
       - advanced/modifiers.md
+      - advanced/conditionals.md
+      - advanced/pattern-stop.md
       - Developers:
           - developers/introduction.md
           - Working With EVH:

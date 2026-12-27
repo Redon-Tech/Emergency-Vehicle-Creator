@@ -13,7 +13,7 @@ authors:
 
 Faders smoothly change a light over time.
 
-A fader section controls one light and contains a list of steps.
+A fader section controls one light and contains a list of steps. The steps repeat for as long as the pattern is active.
 
 ---
 
@@ -24,7 +24,7 @@ A fader section controls one light and contains a list of steps.
 3. Click **Add Section**.
 4. Enter the light name you want to control.
 
-You can add multiple steps to a section.
+You can add multiple steps to a section. **Time** is entered in seconds.
 
 ## Step types
 
@@ -37,7 +37,7 @@ A **Simple** step changes the light to a target transparency over a set amount o
 It uses:
 
 - **Time:** How long the step takes to complete
-- **Goal:** The target transparency of the light. 0 is off, 1 is fully on.
+- **Goal:** The target transparency of the light. 0 is fully visible, 1 is fully transparent.
 - **Color:** The color while the step is active. This is set as soon as the step starts.
 
 ![Fader steps](../../assets/img/faders-simple.png)
@@ -52,18 +52,18 @@ It waits for the amount of time entered in **Time**, then moves to the next step
 
 ### Advanced
 
-**Advanced** steps are very uncommon and shouldn't need to be used. Advanced steps have the same settings as Simple steps, plus:
+An **Advanced** step has the same settings as a Simple step, plus:
 
 - **Easing Style:** Control the Roblox [easing style](https://create.roblox.com/docs/en-us/reference/engine/enums/EasingStyle).
-- **Easing Direction** Control the Roblox [easing direction](https://create.roblox.com/docs/en-us/reference/engine/enums/EasingDirection).
+- **Easing Direction:** Controls the Roblox [easing direction](https://create.roblox.com/docs/en-us/reference/engine/enums/EasingDirection).
 
-These control how the change happens.
+Together, these control how the light moves between its current transparency and the goal. Use **Simple** for a steady change.
 
 ![Advanced fader settings](../../assets/img/faders-advanced.png)
 
 ## Preview
 
-Preview works exactly like [Flashers](flashers.md). Except it steps through the fader steps instead of flashing lights.
+Use **Play** or `P` to preview the pattern. The preview steps through the fader steps instead of flashing lights. Use **Refresh** to reset it.
 
 ## Edit steps
 
@@ -81,8 +81,8 @@ You have created a fading pattern for your vehicle.
 Here are some recommended next steps to help you get started:
 
 1. **[Rotators](rotators.md)**: Learn how to create a rotating pattern.
-2. [Siren Setup](../../siren-setup.md): Learn how to set up and configure sirens.
-3. [Light Settings](../els-setup/light-settings.md): Learn how to configure colors and light groups.
+2. [Siren Setup](../els-setup/siren-setup.md): Learn how to set up and configure sirens.
+3. [Light Settings](../els-setup/light-settings/index.md): Learn how to configure colors and light groups.
 
 ---
 

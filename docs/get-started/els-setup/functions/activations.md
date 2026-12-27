@@ -38,6 +38,10 @@ A **Default** activation chooses the pattern that is used by default.
 
 Select the pattern number you want to use.
 
+## Conditional
+
+A **Conditional** activation selects a pattern when its conditions match. It can check vehicle state, keybinds, sirens, clock time, another function, or an AG-Event. See [Conditional Activations](../../../advanced/conditionals.md) for the available conditions and setup steps.
+
 ## Override
 
 ![Activation settings](../../../assets/img/overrides.png)
@@ -50,6 +54,11 @@ The available options are:
 - **Park**
 - **Brake**
 - **Reverse**
+- **Left Signal**
+- **Right Signal**
+- **Headlights**
+
+Left Signal, Right Signal, and Headlights depend on vehicle support. EVC marks these options when it cannot confirm support.
 
 For **Siren Override**, choose the siren that should trigger the override.
 
@@ -92,8 +101,8 @@ You can now use activations to control when each function changes its pattern.
 Here are some recommended next steps to help you get started:
 
 1. **[Function Setup](index.md)**: Learn how functions organize patterns and activations.
-2. [Flashers](../../../patterns/flashers.md): Learn how to create a basic light pattern.
-3. [Siren Setup](../../siren-setup.md): Learn how to set up and configure sirens.
+2. [Flashers](../../patterns/flashers.md): Learn how to create a basic light pattern.
+3. [Siren Setup](../siren-setup.md): Learn how to set up and configure sirens.
 
 ---
 

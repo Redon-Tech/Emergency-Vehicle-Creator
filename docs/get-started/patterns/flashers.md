@@ -67,6 +67,8 @@ Use **Play** button or `P` on your keyboard to preview the pattern.
 
 Use **Refresh** button to reset the preview.
 
+By default, each section repeats its rows. To stop at the last row, see [Stopping a Flasher Pattern](../../advanced/pattern-stop.md).
+
 ---
 
 ## Multiple sections
@@ -85,7 +87,7 @@ Here are some recommended next steps to help you get started:
 
 1. **[Faders](faders.md)**: Learn how to create a fading pattern.
 2. [Rotators](rotators.md): Learn how to create a rotating pattern.
-3. [Light Settings](../els-setup/light-settings.md): Learn how to configure colors and light groups.
+3. [Light Settings](../els-setup/light-settings/index.md): Learn how to configure colors and light groups.
 
 ---
 

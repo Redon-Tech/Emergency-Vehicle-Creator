@@ -16,7 +16,7 @@ The main configuration files are:
 
 - `functions.luau`
 - `sirens.luau`
-- `lightSettings.luau`
+- `handlerConfiguration.luau`
 
 They are inside the vehicle's EVH configuration.
 
@@ -36,8 +36,9 @@ Each pattern contains:
 - flashers
 - faders
 - rotators
+- pattern settings, including whether flashers stop at the final row
 
-A Standard activation contains a mode, pattern number, and keybinds.
+Activations can be Standard, Default, Override, Conditional, or AG-Event. Their fields depend on the activation type.
 
 ## Sirens
 

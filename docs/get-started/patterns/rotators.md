@@ -57,7 +57,7 @@ It waits for the amount of time entered in **Time**, then moves to the next step
 
 ## Preview
 
-Preview works exactly like [Flashers](flashers.md). Except it steps through the fader steps instead of flashing lights.
+Use **Play** or `P` to preview the pattern. The preview steps through the rotator steps instead of flashing lights. Use **Refresh** to reset it.
 
 ## Edit steps
 
@@ -74,9 +74,9 @@ You have created a rotating pattern for your vehicle.
 
 Here are some recommended next steps to help you get started:
 
-1. **[Siren Setup](../../siren-setup.md)**: Learn how to set up and configure sirens.
-2. [Function Setup](index.md): Learn how functions organize patterns and activations.
-3. [Customize Activations](./activations.md): Learn how to customize a functions activations.
+1. **[Siren Setup](../els-setup/siren-setup.md)**: Learn how to set up and configure sirens.
+2. [Function Setup](../els-setup/functions/index.md): Learn how functions organize patterns and activations.
+3. [Customize Activations](../els-setup/functions/activations.md): Learn how to customize a function's activations.
 
 ---
 
