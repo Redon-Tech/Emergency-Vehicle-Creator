@@ -8,7 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased] (3.0.1)
+## [Unreleased] (3.0.2)
+---
+
+## [3.0.1] (2026-12-26)
 
 ### Added
 
@@ -295,7 +298,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial public beta release.
 
-[unreleased]: https://github.com/Redon-Tech/Emergency-Vehicle-Creator/compare/3.0.0...main
+[unreleased]: https://github.com/Redon-Tech/Emergency-Vehicle-Creator/compare/3.0.1...main
+[3.0.1]: https://github.com/Redon-Tech/Emergency-Vehicle-Creator/releases/tag/3.0.1
 [3.0.0]: https://github.com/Redon-Tech/Emergency-Vehicle-Creator/releases/tag/3.0.0
 [3.0.0-rc.10]: https://github.com/Redon-Tech/Emergency-Vehicle-Creator/releases/tag/3.0.0-rc.10
 [3.0.0-rc.9]: https://github.com/Redon-Tech/Emergency-Vehicle-Creator/releases/tag/3.0.0-rc.9
