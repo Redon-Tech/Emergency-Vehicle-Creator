@@ -89,7 +89,16 @@ local function conditionTable(
 		createChildren.Dropdown<<types.ComparisonOperator>>(scope, {
 			Scale = props.scale,
 			Selected = props.condition.comparisonOperator,
-			Options = { "Is", "Is Not", "Greater Than", "Less Than" } :: { types.ComparisonOperator },
+			-- Options = { "Is", "Is Not", "Greater Than", "Less Than" } :: { types.ComparisonOperator },
+			Options = scope:Computed(function(use): { types.ComparisonOperator }
+				local options: { types.ComparisonOperator } = { "Is", "Is Not" }
+				local currentType = use(currentExpression.type)
+				if currentType == "Function" or currentType == "Clock Time" then
+					table.insert(options, "Greater Than")
+					table.insert(options, "Less Than")
+				end
+				return options
+			end),
 			Height = 50,
 			OnSelect = function(newComparisonOperator)
 				ConfigurationEditor.updateConditionalActivation.updateConditionComparisonOperator(

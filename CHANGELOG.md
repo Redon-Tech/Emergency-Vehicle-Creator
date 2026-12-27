@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Added "Copy Function" conditional action to copy another function's state to the current function
 
+### Changed
+
+- Removed the "Greater Than" and "Less Than" comparison operators when they aren't applicable.
+
 ### Fixed
 
 - Removed the warning when using "Greater Than 0" on function boolean expressions.
