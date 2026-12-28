@@ -42,25 +42,8 @@ local description = "Easily create emergency vehicles with this plugin!"
 local pluginIcon = "http://www.roblox.com/asset/?id=9953243250"
 local buttonName = getName("EVC")
 
-local button: PluginToolbarButton
--- TODO: Find a better way to make a global toolbar
-if _G.RTPlugins and typeof(_G.RTPlugins) == "table" then
-	if _G.RTPlugins.Buttons[name] then
-		button = _G.RTPlugins.Buttons[name]
-	else
-		_G.RTPlugins.Buttons[name] = _G.RTPlugins.ToolBar:CreateButton(buttonName, description, pluginIcon)
-		button = _G.RTPlugins.Buttons[name]
-	end
-else
-	_G.RTPlugins = {
-		ToolBar = plugin:CreateToolbar("Redon Tech Plugins"),
-		Buttons = {},
-	}
-
-	_G.RTPlugins.Buttons[name] = _G.RTPlugins.ToolBar:CreateButton(buttonName, description, pluginIcon)
-	button = _G.RTPlugins.Buttons[name]
-end
-button.ClickableWhenViewportHidden = true
+local toolbar = plugin:CreateToolbar(name)
+local button = toolbar:CreateButton(buttonName, description, pluginIcon)
 
 --[[
 

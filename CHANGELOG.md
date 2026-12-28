@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Fixed not being able to enter 1-5 or F as a keybind.
+- Plugin button disappearing by removing EVC from the "Global" Redon Tech Plugins toolbar.
 
 ---
 
