@@ -5,7 +5,6 @@ local Fusion = require("../../../../Packages/fusion")
 local RedonUI = require("../../../../Packages/redon-ui")
 local types = require("../../../types")
 local assets = require("../../../assets")
-local UserInputHelper = require("../../../lib/UserInputHelper")
 local createChildren = require("./createChildren")
 local colorPicker = require("../../base/colorPicker")
 
@@ -35,6 +34,32 @@ local gamepadKeycodes = {
 	Enum.KeyCode.Thumbstick2Down,
 	Enum.KeyCode.Thumbstick2Left,
 	Enum.KeyCode.Thumbstick2Right,
+}
+
+local characterToKeycode: { [string]: Enum.KeyCode } = {
+	[" "] = Enum.KeyCode.Space,
+	["\n"] = Enum.KeyCode.Return,
+	["\t"] = Enum.KeyCode.Tab,
+	["1"] = Enum.KeyCode.One,
+	["2"] = Enum.KeyCode.Two,
+	["3"] = Enum.KeyCode.Three,
+	["4"] = Enum.KeyCode.Four,
+	["5"] = Enum.KeyCode.Five,
+	["6"] = Enum.KeyCode.Six,
+	["7"] = Enum.KeyCode.Seven,
+	["8"] = Enum.KeyCode.Eight,
+	["9"] = Enum.KeyCode.Nine,
+	["0"] = Enum.KeyCode.Zero,
+	["-"] = Enum.KeyCode.Minus,
+	["="] = Enum.KeyCode.Equals,
+	["["] = Enum.KeyCode.LeftBracket,
+	["]"] = Enum.KeyCode.RightBracket,
+	["\\"] = Enum.KeyCode.BackSlash,
+	[";"] = Enum.KeyCode.Semicolon,
+	["'"] = Enum.KeyCode.Quote,
+	[","] = Enum.KeyCode.Comma,
+	["."] = Enum.KeyCode.Period,
+	["/"] = Enum.KeyCode.Slash,
 }
 
 type InputProps<T> = {
@@ -206,6 +231,7 @@ function Controls.keybindInput(scope: types.Scope, props: InputProps<Enum.KeyCod
 	end
 	local theme = RedonUI.theme.theme:now()
 	local capturing = scope:Value(false)
+	local manuallyEntering = scope:Value(false)
 	local input: TextBox
 	input = scope:textBox {
 		Size = scope:Computed(function(use)
@@ -220,7 +246,6 @@ function Controls.keybindInput(scope: types.Scope, props: InputProps<Enum.KeyCod
 		BackgroundColor3 = theme.colors.crust,
 		CornerRadius = UDim.new(0, 5),
 		Border = 1,
-		TextEditable = false,
 		Interactable = scope:Computed(function(use)
 			return not use(props.Disabled)
 		end),
@@ -236,27 +261,54 @@ function Controls.keybindInput(scope: types.Scope, props: InputProps<Enum.KeyCod
 		PaddingRight = scope:Computed(function(use)
 			return UDim.new(0, 10 * (use(props.Scale) or 1))
 		end),
-		Text = scope:Computed(function(use)
-			return if use(capturing) then "Escape to cancel..." else use(props.Value).Name
+		Text = "",
+		PlaceholderText = scope:Computed(function(use)
+			return if use(manuallyEntering)
+				then "Enter a keycode name"
+				else if use(capturing) then "Escape to cancel..." else use(props.Value).Name
 		end),
+		PlaceholderColor3 = theme.colors.text,
 		[Fusion.OnEvent "Focused"] = function()
 			capturing:set(not Fusion.peek(props.Disabled))
-			input:ReleaseFocus()
+		end :: unknown,
+		[Fusion.OnEvent "FocusLost"] = function(enterPressed)
+			if enterPressed and scope.peek(manuallyEntering) == false then
+				manuallyEntering:set(true)
+				input:CaptureFocus()
+				task.delay(0.1, function()
+					input.Text = ""
+				end)
+			elseif enterPressed then
+				local keycode = Enum.KeyCode:FromName(input.Text) or characterToKeycode[input.Text]
+				if keycode ~= nil then
+					if not Fusion.peek(props.Disabled) then
+						props.OnChange(keycode)
+					end
+				end
+				capturing:set(false)
+			else
+				capturing:set(false)
+			end
+		end,
+		[Fusion.OnChange "Text"] = function(newText)
+			if not scope.peek(manuallyEntering) then
+				input.Text = ""
+				local keycode: Enum.KeyCode? = Enum.KeyCode:FromName(newText:upper()) or characterToKeycode[newText]
+				if keycode ~= nil then
+					capturing:set(false)
+					if not Fusion.peek(props.Disabled) then
+						props.OnChange(keycode)
+					end
+				end
+			end
 		end,
 	} :: TextBox
-	UserInputHelper.InputBegan(scope, function(event)
-		if not Fusion.peek(capturing) then
-			return
-		end
-		if event.KeyCode == Enum.KeyCode.Escape then
-			capturing:set(false)
-			return
-		end
-		if event.UserInputType == Enum.UserInputType.Keyboard then
-			capturing:set(false)
-			if not Fusion.peek(props.Disabled) then
-				props.OnChange(event.KeyCode)
-			end
+	scope:Observer(capturing):onChange(function()
+		local isCapturing = Fusion.peek(capturing)
+		if isCapturing == false then
+			input:ReleaseFocus()
+			manuallyEntering:set(false)
+			input.Text = ""
 		end
 	end)
 	return input

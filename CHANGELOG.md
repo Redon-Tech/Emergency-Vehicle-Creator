@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ---
 
 ## [Unreleased] (3.0.2)
+
+### Added
+
+- When selecting a keybind you can now hit "Enter" to manually enter a keycode name.
+
+### Fixed
+
+- Fixed not being able to enter 1-5 or F as a keybind.
+
 ---
 
 ## [3.0.1] (2026-12-26)
