@@ -4,7 +4,7 @@ local V0_05 = require("./ConfigurationUpdater/Versions/0.05")
 local V0_10 = require("./ConfigurationUpdater/Versions/0.10")
 
 -- Version format: minor.{if rc then 0 else 1}patch.
-local ConfigurationUpdater = { version = 0.11 }
+local ConfigurationUpdater = { version = 0.12 }
 local updates = { V0_02, V0_05, V0_10 }
 
 function ConfigurationUpdater.update(data: any)
