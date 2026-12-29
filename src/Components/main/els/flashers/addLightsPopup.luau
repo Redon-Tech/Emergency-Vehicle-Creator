@@ -75,6 +75,7 @@ return function(scope: types.Scope, props: Props): Instance
 				CornerRadius = UDim.new(0, 5),
 				ZIndex = 5002,
 				[Fusion.OnEvent "Activated"] = function()
+					props.OnConfirm({ "Light 1" })
 					popup:removePopup(selectionPopup)
 				end,
 			},
@@ -90,7 +91,12 @@ return function(scope: types.Scope, props: Props): Instance
 				CornerRadius = UDim.new(0, 5),
 				ZIndex = 5002,
 				[Fusion.OnEvent "Activated"] = function()
-					props.OnConfirm(scope.peek(selected))
+					local currentSelection = scope.peek(selected)
+					if #currentSelection > 0 then
+						props.OnConfirm(currentSelection)
+					else
+						props.OnConfirm({ "Light 1" })
+					end
 					popup:removePopup(selectionPopup)
 				end,
 			},
