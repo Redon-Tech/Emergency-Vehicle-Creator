@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed not being able to enter 1-5 or F as a keybind.
 - Plugin button disappearing by removing EVC from the "Global" Redon Tech Plugins toolbar.
 - Fixed not being able to bypass selecting lights when adding a new section or opening a pattern.
+- Fixed being prompted to select lights when the plugin isn't aware of any lights on the vehicle.
 
 ---
 

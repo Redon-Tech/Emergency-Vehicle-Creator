@@ -190,6 +190,16 @@ return function(baseScope: types.Scope, props: props): Fusion.Child
 			end
 		end
 
+		if #names == 0 then
+			ConfigurationEditor.addFlasherSection(selected.functionId, selected.patternId, {
+				waitTime = 0.05,
+				rowCount = 10,
+				columns = { { lightName = "Light 1", rows = table.create(10, 0) } },
+			}, index)
+			unpause()
+			return
+		end
+
 		popup:customPopup(
 			scope,
 			scope:addLightsPopup {

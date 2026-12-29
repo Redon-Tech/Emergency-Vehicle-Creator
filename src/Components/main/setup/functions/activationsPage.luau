@@ -257,6 +257,15 @@ return function(baseScope: types.Scope, props: props)
 									names = ChassisHandler.getLights(configuration, vehicle, metadata)
 								end
 
+								if #names == 0 then
+									ConfigurationEditor.addFlasherSection(selectedFunction, key, {
+										waitTime = 0.05,
+										rowCount = 10,
+										columns = { { lightName = "Light 1", rows = table.create(10, 0) } },
+									})
+									return
+								end
+
 								popup:customPopup(
 									scope,
 									scope:addLightsPopup {
